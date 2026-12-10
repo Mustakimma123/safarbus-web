@@ -20,7 +20,8 @@ import {
   SAFAR_SPRING,
 } from "@/components/motion/MotionPrimitives";
 import { SafarLogo } from "@/components/SafarLogo";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { getTranslations } from "@/i18n/translations";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -34,8 +35,8 @@ export function AppShell({
   hideDesktopHeader = false,
 }: AppShellProps) {
   const pathname = usePathname();
-  const { language, setLanguage, userProfile, bookings, showToast } =
-    useSafarBus();
+  const { setLanguage, userProfile, bookings, showToast } = useSafarBus();
+  const { language, t } = useTranslation();
   const [notifOpen, setNotifOpen] = useState(false);
   const notifContainerRef = useRef<HTMLDivElement>(null);
 
@@ -73,22 +74,17 @@ export function AppShell({
     pathname.startsWith("/legal");
 
   const labels = {
-    home: language === "as" ? "হোম" : "Home",
-    bookings: language === "as" ? "মোৰ টিকট" : "My Bookings",
-    account: language === "as" ? "মোৰ একাউণ্ট" : "My Account",
-    offers: language === "as" ? "অফাৰ" : "Offers",
-    support: language === "as" ? "সহায়" : "Support",
+    home: t.nav.home,
+    bookings: t.nav.bookings,
+    account: t.nav.account,
+    offers: t.nav.offers,
+    support: t.nav.support,
   };
 
   const toggleLanguage = () => {
     const next = language === "en" ? "as" : "en";
     setLanguage(next);
-    showToast(
-      next === "as"
-        ? "ভাষা অসমীয়ালৈ সলনি কৰা হ'ল (Assamese labels enabled)"
-        : "Switched language to English",
-      "info"
-    );
+    showToast(getTranslations(next).common.switchToast, "info");
   };
 
   const accountLabel = userProfile.fullName.trim() || labels.account;
@@ -175,14 +171,15 @@ export function AppShell({
               <motion.button
                 type="button"
                 onClick={toggleLanguage}
-                title="Switch Language (English / Assamese)"
+                title={t.common.switchLangTitle}
+                aria-label={t.common.switchLangAria}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.94 }}
                 className="safar-focus-dark h-9 px-2.5 lg:px-3 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs lg:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer shrink-0"
               >
                 <span className="text-amber-300">অ</span>
-                <span className="text-[11px] text-white/80 uppercase">
-                  {language}
+                <span className="text-[11px] text-white/90">
+                  {language === "as" ? "অসমীয়া" : "EN"}
                 </span>
               </motion.button>
 
@@ -191,7 +188,7 @@ export function AppShell({
                 <motion.button
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
-                  aria-label="Notifications"
+                  aria-label={t.nav.notifications}
                   aria-expanded={notifOpen}
                   aria-haspopup="dialog"
                   whileHover={{ scale: 1.06, rotate: -6 }}
@@ -211,11 +208,11 @@ export function AppShell({
                       className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-2xl border border-[#EAE6E1] p-4 text-[#181326] z-50 origin-top-right"
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-bold text-sm">Notifications</span>
+                        <span className="font-bold text-sm">{t.nav.notifications}</span>
                         <button
                           type="button"
                           onClick={() => setNotifOpen(false)}
-                          aria-label="Close notifications"
+                          aria-label={t.nav.closeNotifications}
                           className="btn-tactile safar-focus p-1 rounded-full hover:bg-gray-100 cursor-pointer"
                         >
                           <X className="w-4 h-4 text-gray-500" />
@@ -223,11 +220,10 @@ export function AppShell({
                       </div>
                       <div className="py-5 text-center space-y-1">
                         <p className="text-xs font-bold text-[#181326]">
-                          No notifications yet
+                          {t.nav.noNotificationsTitle}
                         </p>
                         <p className="text-[11px] text-gray-500 leading-relaxed">
-                          Trip updates and boarding alerts will appear here once
-                          backend notifications are enabled.
+                          {t.nav.noNotificationsDesc}
                         </p>
                       </div>
                     </motion.div>
@@ -265,19 +261,19 @@ export function AppShell({
       <footer className="hidden md:block border-t border-[#EAE6E1] bg-white/80 py-6 mt-auto">
         <div className="max-w-6xl mx-auto px-6 flex flex-wrap items-center justify-between gap-4 text-xs text-gray-500">
           <div className="flex items-center gap-3">
-            <span className="font-bold text-[#181326]">SafarBus</span>
+            <span className="font-bold text-[#181326]">{t.common.brand}</span>
             <span>•</span>
-            <span>Your journeys, all in one place.</span>
+            <span>{t.footer.tagline}</span>
           </div>
           <div className="flex items-center gap-5">
             <Link href="/rewards" className="safar-focus rounded-md hover:text-[#EA580C] transition">
-              Coupons &amp; Rewards
+              {t.footer.rewards}
             </Link>
             <Link href="/support" className="safar-focus rounded-md hover:text-[#EA580C] transition">
-              Help &amp; Support
+              {t.footer.support}
             </Link>
             <Link href="/legal" className="safar-focus rounded-md hover:text-[#EA580C] transition">
-              Privacy &amp; Terms
+              {t.footer.legal}
             </Link>
           </div>
         </div>
@@ -287,7 +283,7 @@ export function AppShell({
       {!hideMobileNav && (
         <div className="md:hidden fixed bottom-4 inset-x-4 z-40 flex justify-center pointer-events-none">
           <nav
-            aria-label="Mobile Navigation"
+            aria-label={t.nav.mobileNavAria}
             className="pointer-events-auto w-full max-w-md bg-[#6B6766]/92 backdrop-blur-xl rounded-full p-1.5 shadow-[0_12px_32px_rgba(20,10,36,0.28)] border border-white/25 flex items-center justify-between"
           >
             {[

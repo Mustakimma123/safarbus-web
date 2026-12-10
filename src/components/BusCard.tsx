@@ -5,6 +5,8 @@ import { motion } from "framer-motion";
 import { Armchair, BusFront, ChevronRight } from "lucide-react";
 import { SAFAR_EASE } from "@/components/motion/MotionPrimitives";
 import { SafarLinkButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
+import { localizeStopName } from "@/i18n/translations";
 import { BusService } from "@/types/safarbus";
 import {
   addDaysToDateStr,
@@ -23,6 +25,7 @@ export const BusCard = React.memo(function BusCard({
   journeyDate,
   seatsLeftOverride,
 }: BusCardProps) {
+  const { language, t } = useTranslation();
   const arrivalDate = addDaysToDateStr(journeyDate, bus.nextDayOffset);
   const seatsLeft =
     seatsLeftOverride !== undefined ? seatsLeftOverride : bus.seatsLeft;
@@ -62,7 +65,7 @@ export const BusCard = React.memo(function BusCard({
               : "bg-slate-100 text-slate-600 border border-slate-200/80"
           }`}
         >
-          {bus.isAC ? "AC" : "NON-AC"}
+          {bus.isAC ? t.search.acBadge : t.search.nonAcBadge}
         </span>
       </div>
 
@@ -73,10 +76,10 @@ export const BusCard = React.memo(function BusCard({
             {bus.departureTime}
           </p>
           <p className="text-xs font-semibold text-gray-600 mt-0.5 truncate">
-            {bus.from}
+            {localizeStopName(bus.from, language)}
           </p>
           <p className="text-[11px] text-gray-500">
-            {formatDayMonthComma(journeyDate)}
+            {formatDayMonthComma(journeyDate, language)}
           </p>
         </div>
 
@@ -100,10 +103,10 @@ export const BusCard = React.memo(function BusCard({
             {bus.arrivalTime}
           </p>
           <p className="text-xs font-semibold text-gray-600 mt-0.5 truncate">
-            {bus.to}
+            {localizeStopName(bus.to, language)}
           </p>
           <p className="text-[11px] text-gray-500">
-            {formatDayMonthComma(arrivalDate)}
+            {formatDayMonthComma(arrivalDate, language)}
           </p>
         </div>
       </div>
@@ -115,7 +118,7 @@ export const BusCard = React.memo(function BusCard({
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-medium text-gray-500">
-            Starting from
+            {t.search.startingFrom}
           </p>
           <p className="text-xl font-extrabold text-[#181326] leading-tight">
             {formatRupees(bus.basePrice)}
@@ -125,7 +128,7 @@ export const BusCard = React.memo(function BusCard({
               seatsLeft <= 5 ? "text-orange-600" : "text-emerald-600"
             }`}
           >
-            {seatsLeft} seats left
+            {t.search.seatsLeft(seatsLeft)}
           </p>
         </div>
 
@@ -135,7 +138,7 @@ export const BusCard = React.memo(function BusCard({
           className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-safar-cta text-white text-sm font-bold shadow-md hover:shadow-lg"
         >
           <Armchair className="w-4 h-4" />
-          <span>Book Now</span>
+          <span>{t.search.bookNow}</span>
           <ChevronRight className="w-4 h-4 -ml-1 group-hover/btn:translate-x-0.5 transition-transform" />
         </SafarLinkButton>
       </div>

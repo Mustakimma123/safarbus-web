@@ -33,7 +33,8 @@ import {
 } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
 import { SafarLogo } from "@/components/SafarLogo";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { localizeGender } from "@/i18n/translations";
 import {
   getInitials,
   isValidEmail,
@@ -44,6 +45,7 @@ import { safarBackend } from "@/services/safarBackend";
 import { SavedPassenger } from "@/types/safarbus";
 
 export default function AccountPage() {
+  const { language, t } = useTranslation();
   const {
     userProfile,
     updateProfile,
@@ -62,7 +64,9 @@ export default function AccountPage() {
   const [draftName, setDraftName] = useState("");
   const [draftPhone, setDraftPhone] = useState("");
   const [draftEmail, setDraftEmail] = useState("");
-  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileErrorKey, setProfileErrorKey] = useState<
+    "name" | "phone" | "email" | null
+  >(null);
 
   const [paxModalOpen, setPaxModalOpen] = useState(false);
   const [editingPaxId, setEditingPaxId] = useState<string | null>(null);
@@ -72,7 +76,27 @@ export default function AccountPage() {
     "Male"
   );
   const [paxPhone, setPaxPhone] = useState("");
-  const [paxError, setPaxError] = useState<string | null>(null);
+  const [paxErrorKey, setPaxErrorKey] = useState<
+    "name" | "age" | "phone" | null
+  >(null);
+
+  const profileError =
+    profileErrorKey === "name"
+      ? t.account.errProfileNameRequired
+      : profileErrorKey === "phone"
+        ? t.account.errProfilePhoneInvalid
+        : profileErrorKey === "email"
+          ? t.account.errProfileEmailInvalid
+          : null;
+
+  const paxError =
+    paxErrorKey === "name"
+      ? t.account.errTravelerNameRequired
+      : paxErrorKey === "age"
+        ? t.account.errTravelerAgeInvalid
+        : paxErrorKey === "phone"
+          ? t.account.errTravelerPhoneInvalid
+          : null;
 
   const [deletePaxTarget, setDeletePaxTarget] = useState<SavedPassenger | null>(
     null
@@ -98,22 +122,22 @@ export default function AccountPage() {
     setDraftName(userProfile.fullName);
     setDraftPhone(normalizeIndianPhone(userProfile.phone));
     setDraftEmail(userProfile.email);
-    setProfileError(null);
+    setProfileErrorKey(null);
     setEditProfileOpen(true);
   };
 
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!draftName.trim()) {
-      setProfileError("Full name is required.");
+      setProfileErrorKey("name");
       return;
     }
     if (draftPhone.trim() && !isValidIndianPhone(draftPhone)) {
-      setProfileError("Enter a valid 10-digit mobile number.");
+      setProfileErrorKey("phone");
       return;
     }
     if (!isValidEmail(draftEmail)) {
-      setProfileError("Enter a valid email address.");
+      setProfileErrorKey("email");
       return;
     }
     const cleanDigits = normalizeIndianPhone(draftPhone);
@@ -124,7 +148,7 @@ export default function AccountPage() {
         : "",
       email: draftEmail.trim(),
     });
-    setProfileError(null);
+    setProfileErrorKey(null);
     setEditProfileOpen(false);
   };
 
@@ -134,7 +158,7 @@ export default function AccountPage() {
     setPaxAge("");
     setPaxGender("Male");
     setPaxPhone("");
-    setPaxError(null);
+    setPaxErrorKey(null);
     setPaxModalOpen(true);
   };
 
@@ -144,7 +168,7 @@ export default function AccountPage() {
     setPaxAge(String(pax.age));
     setPaxGender(pax.gender);
     setPaxPhone(pax.phone || "");
-    setPaxError(null);
+    setPaxErrorKey(null);
     setPaxModalOpen(true);
   };
 
@@ -152,15 +176,15 @@ export default function AccountPage() {
     e.preventDefault();
     const ageNum = Number(paxAge);
     if (!paxName.trim()) {
-      setPaxError("Traveler full name is required.");
+      setPaxErrorKey("name");
       return;
     }
     if (!paxAge || Number.isNaN(ageNum) || ageNum < 1 || ageNum > 110) {
-      setPaxError("Please enter a valid age between 1 and 110.");
+      setPaxErrorKey("age");
       return;
     }
     if (paxPhone.trim() && !isValidIndianPhone(paxPhone)) {
-      setPaxError("Phone number must be 10 digits if provided.");
+      setPaxErrorKey("phone");
       return;
     }
     const payload = {
@@ -175,14 +199,16 @@ export default function AccountPage() {
     } else {
       addSavedPassenger(payload);
     }
-    setPaxError(null);
+    setPaxErrorKey(null);
     setPaxModalOpen(false);
   };
 
   const handleVerifyPhoneClick = () => {
     const res = safarBackend.requestPhoneVerification(userProfile.phone);
     showToast(
-      res.message || "OTP verification requires backend connection",
+      res.status === "backend_not_connected"
+        ? t.backend.otpPending
+        : res.message || t.backend.otpPending,
       "info"
     );
   };
@@ -198,7 +224,7 @@ export default function AccountPage() {
             <SafarLogo />
             <Link
               href="/bookings"
-              aria-label="My Bookings"
+              aria-label={t.account.myBookingsBellAria}
               className="btn-tactile safar-focus-dark w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
             >
               <Bell className="w-4 h-4" />
@@ -208,11 +234,13 @@ export default function AccountPage() {
           <RevealHeading
             immediate
             title={
-              <h1 className="text-2xl sm:text-3xl font-extrabold">My Account</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold">
+                {t.account.title}
+              </h1>
             }
             subtitle={
               <p className="text-xs sm:text-sm text-white/75 mt-0.5">
-                Manage personal info, saved travelers &amp; preferences
+                {t.account.subtitle}
               </p>
             }
           />
@@ -245,22 +273,24 @@ export default function AccountPage() {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-orange-50 hover:bg-orange-100 border border-orange-200 text-[#EA580C] text-xs font-extrabold cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>{hasProfileName ? "Edit Profile" : "Set Up Profile"}</span>
+              <span>
+                {hasProfileName ? t.account.editProfile : t.account.setUpProfile}
+              </span>
             </SafarButton>
           </div>
 
           <div className="mt-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-extrabold text-[#181326]">
-                {hasProfileName ? userProfile.fullName : "Guest Passenger"}
+                {hasProfileName ? userProfile.fullName : t.account.guestPassenger}
               </h2>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold">
-                Local Profile
+                {t.account.localProfileBadge}
               </span>
             </div>
             <p className="text-xs text-gray-500 flex items-center gap-1.5 mt-1">
               <Mail className="w-3.5 h-3.5 text-gray-400" />
-              {userProfile.email || "No email added yet"}
+              {userProfile.email || t.account.noEmailYet}
             </p>
           </div>
 
@@ -273,7 +303,7 @@ export default function AccountPage() {
                 <AnimatedCount value={bookings.length} />
               </p>
               <p className="text-[11px] font-medium text-gray-500 mt-0.5">
-                Synced Trips
+                {t.account.syncedTrips}
               </p>
             </Link>
             <div className="rounded-2xl bg-[#FAF9F8] border border-[#EAE6E1] p-3.5 text-center">
@@ -281,7 +311,7 @@ export default function AccountPage() {
                 <AnimatedCount value={savedPassengers.length} />
               </p>
               <p className="text-[11px] font-medium text-gray-500 mt-0.5">
-                Saved Travelers
+                {t.account.savedTravelers}
               </p>
             </div>
           </div>
@@ -291,14 +321,14 @@ export default function AccountPage() {
         <section className="space-y-2.5">
           <RevealHeading className="flex items-center justify-between px-1">
             <h3 className="text-[11px] font-extrabold tracking-wider uppercase text-gray-500">
-              ACCOUNT INFORMATION
+              {t.account.sectionInfo}
             </h3>
             <button
               type="button"
               onClick={openEditProfile}
               className="text-xs font-bold text-[#EA580C] hover:underline cursor-pointer"
             >
-              Edit
+              {t.common.edit}
             </button>
           </RevealHeading>
 
@@ -312,7 +342,7 @@ export default function AccountPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  FULL NAME
+                  {t.account.fullNameLabel}
                 </p>
                 <p
                   className={`text-sm font-extrabold truncate ${
@@ -321,7 +351,7 @@ export default function AccountPage() {
                       : "text-gray-400 font-medium"
                   }`}
                 >
-                  {userProfile.fullName || "Not set"}
+                  {userProfile.fullName || t.common.notSet}
                 </p>
               </div>
             </div>
@@ -333,7 +363,7 @@ export default function AccountPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    PHONE NUMBER
+                    {t.account.phoneLabel}
                   </p>
                   <p
                     className={`text-sm font-extrabold truncate ${
@@ -342,7 +372,7 @@ export default function AccountPage() {
                         : "text-gray-400 font-medium"
                     }`}
                   >
-                    {userProfile.phone || "Not set"}
+                    {userProfile.phone || t.common.notSet}
                   </p>
                 </div>
               </div>
@@ -353,11 +383,11 @@ export default function AccountPage() {
                   onClick={handleVerifyPhoneClick}
                   className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold shrink-0 cursor-pointer hover:bg-amber-100"
                 >
-                  Auth Pending
+                  {t.account.authPendingBtn}
                 </SafarButton>
               ) : (
                 <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-500 text-[11px] font-bold shrink-0">
-                  Optional
+                  {t.common.optional}
                 </span>
               )}
             </div>
@@ -368,10 +398,13 @@ export default function AccountPage() {
               </span>
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  ACCOUNT STATUS &amp; ROLE
+                  {t.account.roleLabel}
                 </p>
                 <p className="text-sm font-extrabold text-[#181326]">
-                  {userProfile.role} • Local Browser Storage
+                  {userProfile.role === "Passenger"
+                    ? t.account.passengerRole
+                    : userProfile.role}{" "}
+                  • {t.account.roleLocalStorageSuffix}
                 </p>
               </div>
             </div>
@@ -383,7 +416,7 @@ export default function AccountPage() {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                    EMAIL ADDRESS
+                    {t.account.emailLabel}
                   </p>
                   <p
                     className={`text-sm font-extrabold truncate ${
@@ -392,12 +425,12 @@ export default function AccountPage() {
                         : "text-gray-400 font-medium"
                     }`}
                   >
-                    {userProfile.email || "Not set"}
+                    {userProfile.email || t.common.notSet}
                   </p>
                 </div>
               </div>
               <span className="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold shrink-0">
-                {userProfile.email ? "Saved locally" : "Optional"}
+                {userProfile.email ? t.common.savedLocally : t.common.optional}
               </span>
             </div>
           </RevealCard>
@@ -407,7 +440,7 @@ export default function AccountPage() {
         <section className="space-y-2.5">
           <RevealHeading className="flex items-center justify-between px-1">
             <h3 className="text-[11px] font-extrabold tracking-wider uppercase text-gray-500">
-              SAVED PASSENGERS ({savedPassengers.length})
+              {t.account.sectionSavedPax(savedPassengers.length)}
             </h3>
             <SafarButton
               intent="primary"
@@ -415,7 +448,7 @@ export default function AccountPage() {
               className="px-3.5 py-1.5 rounded-full bg-safar-cta text-white text-xs font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Add</span>
+              <span>{t.common.add}</span>
             </SafarButton>
           </RevealHeading>
 
@@ -425,11 +458,10 @@ export default function AccountPage() {
               className="bg-white rounded-2xl border border-[#EAE6E1] p-6 text-center space-y-2 shadow-xs"
             >
               <p className="text-sm font-bold text-[#181326]">
-                No saved passengers yet
+                {t.account.emptySavedTitle}
               </p>
               <p className="text-xs text-gray-500 max-w-sm mx-auto">
-                Add frequent travelers here so you can auto-fill booking forms
-                faster. Saved locally in your browser.
+                {t.account.emptySavedDesc}
               </p>
             </RevealCard>
           ) : (
@@ -454,7 +486,8 @@ export default function AccountPage() {
                           {pax.name}
                         </p>
                         <p className="text-xs text-gray-500">
-                          {pax.age} Years • {pax.gender}
+                          {t.account.yearsOld(pax.age)} •{" "}
+                          {localizeGender(pax.gender, language)}
                           {pax.phone ? ` • +91 ${pax.phone}` : ""}
                         </p>
                       </div>
@@ -464,7 +497,7 @@ export default function AccountPage() {
                       <SafarButton
                         intent="icon"
                         onClick={() => openEditPax(pax)}
-                        ariaLabel={`Edit ${pax.name}`}
+                        ariaLabel={t.account.editTravelerAria(pax.name)}
                         className="w-8 h-8 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 flex items-center justify-center cursor-pointer"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -472,7 +505,7 @@ export default function AccountPage() {
                       <SafarButton
                         intent="icon"
                         onClick={() => setDeletePaxTarget(pax)}
-                        ariaLabel={`Delete ${pax.name}`}
+                        ariaLabel={t.account.deleteTravelerAria(pax.name)}
                         className="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -489,7 +522,7 @@ export default function AccountPage() {
         <section className="space-y-2.5">
           <RevealHeading className="px-1">
             <h3 className="text-[11px] font-extrabold tracking-wider uppercase text-gray-500">
-              PREFERENCES
+              {t.account.sectionPreferences}
             </h3>
           </RevealHeading>
 
@@ -497,29 +530,29 @@ export default function AccountPage() {
             delay={0.04}
             className="bg-white rounded-2xl border border-[#EAE6E1] divide-y divide-gray-100 shadow-xs overflow-hidden"
           >
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
+            <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                   <Globe className="w-4 h-4" />
                 </span>
                 <div>
                   <p className="text-sm font-extrabold text-[#181326]">
-                    Display Language
+                    {t.account.displayLanguageTitle}
                   </p>
                   <p className="text-xs text-gray-500">
-                    Switch between English &amp; Assamese
+                    {t.account.displayLanguageSub}
                   </p>
                 </div>
               </div>
               <div
                 role="group"
-                aria-label="Display Language"
-                className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl"
+                aria-label={t.account.displayLanguageAria}
+                className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl shrink-0"
               >
                 {(
                   [
-                    { code: "en" as const, label: "English" },
-                    { code: "as" as const, label: "অসমীয়া" },
+                    { code: "en" as const, label: t.account.langEnglish },
+                    { code: "as" as const, label: t.account.langAssamese },
                   ]
                 ).map((opt) => {
                   const active = preferences.language === opt.code;
@@ -549,22 +582,22 @@ export default function AccountPage() {
               </div>
             </div>
 
-            <div className="p-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3.5">
+            <div className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3.5 min-w-0">
                 <span className="w-9 h-9 rounded-xl bg-orange-50 text-[#EA580C] flex items-center justify-center shrink-0">
                   <SlidersHorizontal className="w-4 h-4" />
                 </span>
                 <div>
                   <p className="text-sm font-extrabold text-[#181326]">
-                    Seat Preference
+                    {t.account.seatPrefTitle}
                   </p>
                   <p className="text-xs text-gray-500">
-                    Used as default hint when choosing seats
+                    {t.account.seatPrefSub}
                   </p>
                 </div>
               </div>
               <select
-                aria-label="Seat Preference"
+                aria-label={t.account.seatPrefAria}
                 value={preferences.seatPreference}
                 onChange={(e) =>
                   updatePreferences({
@@ -574,32 +607,30 @@ export default function AccountPage() {
                       | "aisle",
                   })
                 }
-                className="safar-focus px-3 py-1.5 rounded-xl bg-gray-100 text-xs font-bold text-[#181326] cursor-pointer"
+                className="safar-focus px-3 py-1.5 rounded-xl bg-gray-100 text-xs font-bold text-[#181326] cursor-pointer shrink-0"
               >
-                <option value="any">No preference</option>
-                <option value="window">Window</option>
-                <option value="aisle">Aisle</option>
+                <option value="any">{t.account.seatPrefAny}</option>
+                <option value="window">{t.account.seatPrefWindow}</option>
+                <option value="aisle">{t.account.seatPrefAisle}</option>
               </select>
             </div>
 
             <div className="p-4 flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-extrabold text-[#181326]">
-                  SMS &amp; Email Trip Alerts
+                  {t.account.alertsTitle}
                 </p>
-                <p className="text-xs text-gray-500">
-                  Local preference for boarding &amp; ticket alerts
-                </p>
+                <p className="text-xs text-gray-500">{t.account.alertsSub}</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={preferences.smsUpdates}
-                aria-label="SMS and Email Trip Alerts"
+                aria-label={t.account.alertsAria}
                 onClick={() =>
                   updatePreferences({ smsUpdates: !preferences.smsUpdates })
                 }
-                className={`safar-focus w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
+                className={`safar-focus shrink-0 w-11 h-6 rounded-full transition-colors p-0.5 cursor-pointer ${
                   preferences.smsUpdates ? "bg-[#EA580C]" : "bg-gray-300"
                 }`}
               >
@@ -619,7 +650,7 @@ export default function AccountPage() {
         <section className="space-y-2.5">
           <RevealHeading className="px-1">
             <h3 className="text-[11px] font-extrabold tracking-wider uppercase text-gray-500">
-              ACTIONS &amp; SERVICES
+              {t.account.sectionActions}
             </h3>
           </RevealHeading>
 
@@ -631,29 +662,29 @@ export default function AccountPage() {
               {[
                 {
                   href: "/bookings",
-                  title: "My Bookings",
-                  sub: "View upcoming & past journeys",
+                  title: t.account.actionBookingsTitle,
+                  sub: t.account.actionBookingsSub,
                   icon: Ticket,
                   iconBox: "bg-orange-50 text-[#EA580C]",
                 },
                 {
                   href: "/rewards",
-                  title: "My Coupons & Rewards",
-                  sub: "Discounts & vouchers (requires backend sync)",
+                  title: t.account.actionRewardsTitle,
+                  sub: t.account.actionRewardsSub,
                   icon: Ticket,
                   iconBox: "bg-emerald-50 text-emerald-600",
                 },
                 {
                   href: "/support",
-                  title: "Help & Support",
-                  sub: "FAQs and support status",
+                  title: t.account.actionSupportTitle,
+                  sub: t.account.actionSupportSub,
                   icon: HelpCircle,
                   iconBox: "bg-sky-50 text-sky-600",
                 },
                 {
                   href: "/legal",
-                  title: "Privacy & Terms",
-                  sub: "How your local and trip data is handled",
+                  title: t.account.actionLegalTitle,
+                  sub: t.account.actionLegalSub,
                   icon: FileText,
                   iconBox: "bg-slate-100 text-slate-600",
                 },
@@ -697,10 +728,10 @@ export default function AccountPage() {
             className="w-full py-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 text-sm font-extrabold flex items-center justify-center gap-2 cursor-pointer"
           >
             <Trash2 className="w-4 h-4" />
-            <span>Clear Local Profile &amp; Travelers</span>
+            <span>{t.account.clearAllBtn}</span>
           </SafarButton>
           <p className="text-[11px] text-gray-400">
-            SafarBus • Your journeys, all in one place
+            {t.account.footerTagline}
           </p>
         </RevealSection>
       </div>
@@ -716,7 +747,7 @@ export default function AccountPage() {
             onClick={() => setEditProfileOpen(false)}
             role="dialog"
             aria-modal="true"
-            aria-label="Edit Profile"
+            aria-label={t.account.editProfile}
           >
             <motion.form
               initial={{ scale: 0.96, y: 10 }}
@@ -729,12 +760,12 @@ export default function AccountPage() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-extrabold text-[#181326]">
-                  Edit Profile
+                  {t.account.editProfile}
                 </h2>
                 <SafarButton
                   intent="icon"
                   onClick={() => setEditProfileOpen(false)}
-                  ariaLabel="Close edit profile"
+                  ariaLabel={t.account.closeEditProfileAria}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4 text-gray-600 group-hover/btn:rotate-90 transition-transform duration-200" />
@@ -746,14 +777,14 @@ export default function AccountPage() {
                     htmlFor="account-profile-name"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Full Name
+                    {t.account.formNameLabel}
                   </label>
                   <input
                     id="account-profile-name"
                     type="text"
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
-                    placeholder="Enter your full name"
+                    placeholder={t.account.formNamePlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
@@ -762,14 +793,14 @@ export default function AccountPage() {
                     htmlFor="account-profile-phone"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Phone Number (10 digits, optional)
+                    {t.account.formPhoneOptionalLabel}
                   </label>
                   <input
                     id="account-profile-phone"
                     type="tel"
                     value={draftPhone}
                     onChange={(e) => setDraftPhone(e.target.value)}
-                    placeholder="10-digit mobile number"
+                    placeholder={t.account.formPhonePlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
@@ -778,14 +809,14 @@ export default function AccountPage() {
                     htmlFor="account-profile-email"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Email Address (optional)
+                    {t.account.formEmailOptionalLabel}
                   </label>
                   <input
                     id="account-profile-email"
                     type="email"
                     value={draftEmail}
                     onChange={(e) => setDraftEmail(e.target.value)}
-                    placeholder="you@example.com"
+                    placeholder={t.account.formEmailPlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
@@ -806,14 +837,14 @@ export default function AccountPage() {
                   onClick={() => setEditProfileOpen(false)}
                   className="flex-1 py-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </SafarButton>
                 <SafarButton
                   type="submit"
                   intent="primary"
                   className="flex-1 py-3 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md cursor-pointer"
                 >
-                  Save Changes
+                  {t.account.saveChangesBtn}
                 </SafarButton>
               </div>
             </motion.form>
@@ -832,7 +863,11 @@ export default function AccountPage() {
             onClick={() => setPaxModalOpen(false)}
             role="dialog"
             aria-modal="true"
-            aria-label={editingPaxId ? "Edit Traveler" : "Add Traveler"}
+            aria-label={
+              editingPaxId
+                ? t.account.editTravelerTitle
+                : t.account.addTravelerTitle
+            }
           >
             <motion.form
               initial={{ scale: 0.96, y: 10 }}
@@ -845,12 +880,14 @@ export default function AccountPage() {
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-extrabold text-[#181326]">
-                  {editingPaxId ? "Edit Traveler" : "Add Traveler"}
+                  {editingPaxId
+                    ? t.account.editTravelerTitle
+                    : t.account.addTravelerTitle}
                 </h2>
                 <SafarButton
                   intent="icon"
                   onClick={() => setPaxModalOpen(false)}
-                  ariaLabel="Close traveler modal"
+                  ariaLabel={t.account.closeTravelerAria}
                   className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center cursor-pointer"
                 >
                   <X className="w-4 h-4 text-gray-600 group-hover/btn:rotate-90 transition-transform duration-200" />
@@ -862,14 +899,14 @@ export default function AccountPage() {
                     htmlFor="account-traveler-name"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Full Name
+                    {t.account.formNameLabel}
                   </label>
                   <input
                     id="account-traveler-name"
                     type="text"
                     value={paxName}
                     onChange={(e) => setPaxName(e.target.value)}
-                    placeholder="Traveler full name"
+                    placeholder={t.account.travelerNamePlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
@@ -878,7 +915,7 @@ export default function AccountPage() {
                     htmlFor="account-traveler-age"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Age
+                    {t.account.travelerAgeLabel}
                   </label>
                   <input
                     id="account-traveler-age"
@@ -887,17 +924,17 @@ export default function AccountPage() {
                     max={110}
                     value={paxAge}
                     onChange={(e) => setPaxAge(e.target.value)}
-                    placeholder="Age"
+                    placeholder={t.account.travelerAgePlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
                 <div>
                   <span className="block text-xs font-bold text-gray-700 mb-1">
-                    Gender
+                    {t.account.travelerGenderLabel}
                   </span>
                   <div
                     role="group"
-                    aria-label="Traveler Gender"
+                    aria-label={t.account.travelerGenderAria}
                     className="grid grid-cols-3 gap-2"
                   >
                     {(["Male", "Female", "Other"] as const).map((g) => (
@@ -912,7 +949,7 @@ export default function AccountPage() {
                             : "border-gray-200 text-gray-700"
                         }`}
                       >
-                        {g}
+                        {localizeGender(g, language)}
                       </button>
                     ))}
                   </div>
@@ -922,14 +959,14 @@ export default function AccountPage() {
                     htmlFor="account-traveler-phone"
                     className="block text-xs font-bold text-gray-700 mb-1"
                   >
-                    Mobile Number (optional)
+                    {t.account.travelerPhoneOptional}
                   </label>
                   <input
                     id="account-traveler-phone"
                     type="tel"
                     value={paxPhone}
                     onChange={(e) => setPaxPhone(e.target.value)}
-                    placeholder="10-digit mobile number"
+                    placeholder={t.account.formPhonePlaceholder}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-200"
                   />
                 </div>
@@ -950,14 +987,16 @@ export default function AccountPage() {
                   onClick={() => setPaxModalOpen(false)}
                   className="flex-1 py-3 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </SafarButton>
                 <SafarButton
                   type="submit"
                   intent="primary"
                   className="flex-1 py-3 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md cursor-pointer"
                 >
-                  {editingPaxId ? "Update Traveler" : "Save Traveler"}
+                  {editingPaxId
+                    ? t.account.updateTravelerBtn
+                    : t.account.saveTravelerBtn}
                 </SafarButton>
               </div>
             </motion.form>
@@ -976,7 +1015,7 @@ export default function AccountPage() {
             onClick={() => setDeletePaxTarget(null)}
             role="dialog"
             aria-modal="true"
-            aria-label="Remove Saved Traveler"
+            aria-label={t.account.deleteModalAria}
           >
             <motion.div
               initial={{ scale: 0.95 }}
@@ -987,14 +1026,14 @@ export default function AccountPage() {
               className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4"
             >
               <h2 className="text-lg font-extrabold text-[#181326]">
-                Remove Saved Traveler?
+                {t.account.deleteModalTitle}
               </h2>
               <p className="text-xs text-gray-600 leading-relaxed">
-                Remove{" "}
+                {t.account.deleteModalPrefix}{" "}
                 <span className="font-bold text-[#181326]">
                   {deletePaxTarget.name}
                 </span>{" "}
-                from your saved passengers list?
+                {t.account.deleteModalSuffix}
               </p>
               <div className="flex gap-3">
                 <SafarButton
@@ -1002,7 +1041,7 @@ export default function AccountPage() {
                   onClick={() => setDeletePaxTarget(null)}
                   className="flex-1 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 cursor-pointer"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </SafarButton>
                 <SafarButton
                   intent="danger"
@@ -1012,7 +1051,7 @@ export default function AccountPage() {
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                 >
-                  Remove
+                  {t.common.remove}
                 </SafarButton>
               </div>
             </motion.div>
@@ -1031,7 +1070,7 @@ export default function AccountPage() {
             onClick={() => setClearConfirmOpen(false)}
             role="dialog"
             aria-modal="true"
-            aria-label="Clear Local Browser Data"
+            aria-label={t.account.clearModalAria}
           >
             <motion.div
               initial={{ scale: 0.95 }}
@@ -1042,11 +1081,10 @@ export default function AccountPage() {
               className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4"
             >
               <h2 className="text-lg font-extrabold text-[#181326]">
-                Clear Local Browser Data?
+                {t.account.clearModalTitle}
               </h2>
               <p className="text-xs text-gray-600 leading-relaxed">
-                This removes your saved profile details, preferences, recent
-                searches, and saved travelers from this browser.
+                {t.account.clearModalDesc}
               </p>
               <div className="flex gap-3">
                 <SafarButton
@@ -1054,7 +1092,7 @@ export default function AccountPage() {
                   onClick={() => setClearConfirmOpen(false)}
                   className="flex-1 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 cursor-pointer"
                 >
-                  Cancel
+                  {t.common.cancel}
                 </SafarButton>
                 <SafarButton
                   intent="danger"
@@ -1064,7 +1102,7 @@ export default function AccountPage() {
                   }}
                   className="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
                 >
-                  Clear Data
+                  {t.account.clearConfirmBtn}
                 </SafarButton>
               </div>
             </motion.div>

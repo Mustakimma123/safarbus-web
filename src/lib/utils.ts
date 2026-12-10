@@ -1,3 +1,49 @@
+import { LanguageCode } from "@/types/safarbus";
+
+const AS_WEEKDAYS_FULL = [
+  "দেওবাৰ",
+  "সোমবাৰ",
+  "মঙলবাৰ",
+  "বুধবাৰ",
+  "বৃহস্পতিবাৰ",
+  "শুকুৰবাৰ",
+  "শনিবাৰ",
+];
+
+const AS_WEEKDAYS_SHORT = ["দেও", "সোম", "মঙল", "বুধ", "বৃহ", "শুকু", "শনি"];
+
+const AS_MONTHS_FULL = [
+  "জানুৱাৰী",
+  "ফেব্ৰুৱাৰী",
+  "মাৰ্চ",
+  "এপ্ৰিল",
+  "মে’",
+  "জুন",
+  "জুলাই",
+  "আগষ্ট",
+  "ছেপ্টেম্বৰ",
+  "অক্টোবৰ",
+  "নৱেম্বৰ",
+  "ডিচেম্বৰ",
+];
+
+const AS_MONTHS_SHORT = [
+  "জানু",
+  "ফেব্ৰু",
+  "মাৰ্চ",
+  "এপ্ৰিল",
+  "মে’",
+  "জুন",
+  "জুলাই",
+  "আগষ্ট",
+  "ছেপ্টে",
+  "অক্টো",
+  "নৱে",
+  "ডিচে",
+];
+
+const EN_WEEKDAYS_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 export function getTodayDateStr(): string {
   const dt = new Date();
   const yyyy = dt.getFullYear();
@@ -10,10 +56,35 @@ export function getTomorrowDateStr(): string {
   return addDaysToDateStr(getTodayDateStr(), 1);
 }
 
-export function formatShortDate(dateStr: string): string {
-  if (!dateStr) return "Select date";
+export function getCalendarWeekdays(lang: LanguageCode = "en"): string[] {
+  return lang === "as" ? AS_WEEKDAYS_SHORT : EN_WEEKDAYS_SHORT;
+}
+
+export function formatCalendarMonthYear(
+  year: number,
+  monthIndex: number,
+  lang: LanguageCode = "en"
+): string {
+  if (lang === "as") {
+    const mName = AS_MONTHS_FULL[monthIndex] || "";
+    return `${mName} ${year}`;
+  }
+  return new Date(year, monthIndex, 1).toLocaleDateString("en-US", {
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export function formatShortDate(
+  dateStr: string,
+  lang: LanguageCode = "en"
+): string {
+  if (!dateStr) return lang === "as" ? "তাৰিখ বাছনি কৰক" : "Select date";
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
+  if (lang === "as") {
+    return `${AS_WEEKDAYS_SHORT[dt.getDay()]}, ${dt.getDate()} ${AS_MONTHS_SHORT[dt.getMonth()]}`;
+  }
   return dt.toLocaleDateString("en-US", {
     weekday: "short",
     month: "short",
@@ -21,10 +92,16 @@ export function formatShortDate(dateStr: string): string {
   });
 }
 
-export function formatFullTicketDate(dateStr: string): string {
-  if (!dateStr) return "Select date";
+export function formatFullTicketDate(
+  dateStr: string,
+  lang: LanguageCode = "en"
+): string {
+  if (!dateStr) return lang === "as" ? "তাৰিখ বাছনি কৰক" : "Select date";
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
+  if (lang === "as") {
+    return `${AS_WEEKDAYS_FULL[dt.getDay()]}, ${dt.getDate()} ${AS_MONTHS_FULL[dt.getMonth()]}, ${dt.getFullYear()}`;
+  }
   const weekday = dt.toLocaleDateString("en-US", { weekday: "short" });
   const day = dt.getDate();
   const month = dt.toLocaleDateString("en-US", { month: "short" });
@@ -32,18 +109,30 @@ export function formatFullTicketDate(dateStr: string): string {
   return `${weekday}, ${day} ${month}, ${year}`;
 }
 
-export function formatCompactDayMonth(dateStr: string): string {
-  if (!dateStr) return "Date";
+export function formatCompactDayMonth(
+  dateStr: string,
+  lang: LanguageCode = "en"
+): string {
+  if (!dateStr) return lang === "as" ? "তাৰিখ" : "Date";
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
+  if (lang === "as") {
+    return `${dt.getDate()} ${AS_MONTHS_SHORT[dt.getMonth()]}`;
+  }
   const month = dt.toLocaleDateString("en-US", { month: "short" });
   return `${month} ${dt.getDate()}`;
 }
 
-export function formatDayMonthComma(dateStr: string): string {
+export function formatDayMonthComma(
+  dateStr: string,
+  lang: LanguageCode = "en"
+): string {
   if (!dateStr) return "";
   const [y, m, d] = dateStr.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
+  if (lang === "as") {
+    return `${AS_WEEKDAYS_SHORT[dt.getDay()]}, ${dt.getDate()} ${AS_MONTHS_SHORT[dt.getMonth()]}`;
+  }
   const weekday = dt.toLocaleDateString("en-US", { weekday: "short" });
   const day = dt.getDate();
   const month = dt.toLocaleDateString("en-US", { month: "short" });

@@ -24,7 +24,8 @@ import {
   StaggerItem,
 } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { localizeStopName } from "@/i18n/translations";
 import { formatFullTicketDate, formatRupees } from "@/lib/utils";
 import { IS_BACKEND_CONNECTED } from "@/services/safarBackend";
 import { BookingRecord } from "@/types/safarbus";
@@ -33,6 +34,7 @@ type BookingTab = "upcoming" | "completed" | "cancelled";
 
 export default function BookingsPage() {
   const { bookings, showToast } = useSafarBus();
+  const { language, t } = useTranslation();
   const [activeTab, setActiveTab] = useState<BookingTab>("upcoming");
   const [selectedBooking, setSelectedBooking] = useState<BookingRecord | null>(
     null
@@ -62,7 +64,7 @@ export default function BookingsPage() {
   const handleCopy = (id: string) => {
     navigator.clipboard?.writeText(id).catch(() => {});
     setCopiedId(id);
-    showToast(`Copied ${id}`);
+    showToast(t.toast.copiedId(id));
     setTimeout(() => setCopiedId(null), 1600);
   };
 
@@ -75,17 +77,17 @@ export default function BookingsPage() {
             immediate
             eyebrow={
               <p className="text-[11px] font-extrabold tracking-widest uppercase text-amber-400">
-                MY JOURNEYS
+                {t.bookings.eyebrow}
               </p>
             }
             title={
               <h1 className="text-2xl sm:text-3xl font-extrabold mt-0.5">
-                My Bookings
+                {t.bookings.title}
               </h1>
             }
             subtitle={
               <p className="text-xs sm:text-sm text-white/75 mt-1">
-                Manage your upcoming &amp; past journeys
+                {t.bookings.subtitle}
               </p>
             }
           />
@@ -99,7 +101,7 @@ export default function BookingsPage() {
               <AnimatedCount value={upcomingList.length} />
             </p>
             <p className="text-[10px] font-bold tracking-wider uppercase text-amber-300 mt-1">
-              UPCOMING
+              {t.bookings.upcomingStatLabel}
             </p>
           </RevealCard>
         </div>
@@ -115,22 +117,22 @@ export default function BookingsPage() {
         >
           <div
             role="tablist"
-            aria-label="Booking Status Filter"
+            aria-label={t.bookings.tabListAria}
             className="grid grid-cols-3 gap-1"
           >
           {(
             [
               {
                 id: "upcoming" as const,
-                label: `Upcoming (${upcomingList.length})`,
+                label: t.bookings.tabUpcoming(upcomingList.length),
               },
               {
                 id: "completed" as const,
-                label: `Completed (${completedList.length})`,
+                label: t.bookings.tabCompleted(completedList.length),
               },
               {
                 id: "cancelled" as const,
-                label: `Cancelled (${cancelledList.length})`,
+                label: t.bookings.tabCancelled(cancelledList.length),
               },
             ]
           ).map((tab) => {
@@ -183,23 +185,25 @@ export default function BookingsPage() {
                 </div>
                 {!IS_BACKEND_CONNECTED && (
                   <span className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
-                    Supabase Sync Pending
+                    {t.common.supabaseSyncPending}
                   </span>
                 )}
                 <h2 className="text-base font-extrabold text-[#181326]">
-                  No {activeTab} bookings
+                  {t.bookings.emptyTitle(t.bookings.tabLabel[activeTab])}
                 </h2>
                 <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
                   {IS_BACKEND_CONNECTED
-                    ? `You don't have any ${activeTab} journeys right now.`
-                    : "Your confirmed E-Tickets, completed trips, and cancellations will sync automatically once account authentication and Supabase are connected."}
+                    ? t.bookings.emptyDescConnected(
+                        t.bookings.tabLabel[activeTab]
+                      )
+                    : t.bookings.emptyDescPending}
                 </p>
                 <SafarLinkButton
                   href="/"
                   intent="primary"
                   className="inline-block px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md"
                 >
-                  Search Routes
+                  {t.bookings.searchRoutesCta}
                 </SafarLinkButton>
               </RevealCard>
             ) : (
@@ -219,7 +223,7 @@ export default function BookingsPage() {
                             : "bg-slate-100 text-slate-700"
                         }`}
                       >
-                        {booking.status.toUpperCase()}
+                        {t.bookings.statusLabel[booking.status]}
                       </span>
 
                       <SafarButton
@@ -246,10 +250,10 @@ export default function BookingsPage() {
                     <div className="mt-4 rounded-2xl bg-[#FAF9F8] border border-[#F0ECE6] p-3.5 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
                       <div>
                         <p className="text-[10px] font-bold uppercase text-gray-400">
-                          SOURCE
+                          {t.bookings.sourceLabel}
                         </p>
                         <p className="text-sm font-extrabold text-[#181326] mt-0.5">
-                          {booking.from}
+                          {localizeStopName(booking.from, language)}
                         </p>
                         <p className="text-xs font-bold text-gray-600">
                           {booking.departureTime}
@@ -273,10 +277,10 @@ export default function BookingsPage() {
 
                       <div className="text-right">
                         <p className="text-[10px] font-bold uppercase text-gray-400">
-                          DESTINATION
+                          {t.bookings.destinationLabel}
                         </p>
                         <p className="text-sm font-extrabold text-[#181326] mt-0.5">
-                          {booking.to}
+                          {localizeStopName(booking.to, language)}
                         </p>
                         <p className="text-xs font-bold text-gray-600">
                           {booking.arrivalTime}
@@ -287,12 +291,12 @@ export default function BookingsPage() {
                     <div className="mt-3 flex items-center justify-between text-xs">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-gray-600">
                         <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
-                        {formatFullTicketDate(booking.journeyDate)}
+                        {formatFullTicketDate(booking.journeyDate, language)}
                       </span>
 
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gray-100 text-gray-700 font-bold text-[11px]">
                         <Users className="w-3.5 h-3.5 text-gray-500" />
-                        {booking.passengers.length} Pax
+                        {t.bookings.paxBadge(booking.passengers.length)}
                       </span>
                     </div>
 
@@ -301,7 +305,7 @@ export default function BookingsPage() {
                     <div className="flex items-center justify-between gap-4">
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                          TOTAL FARE
+                          {t.bookings.totalFareLabel}
                         </p>
                         <p className="text-xl font-extrabold text-[#181326]">
                           {formatRupees(booking.totalFare)}
@@ -314,7 +318,7 @@ export default function BookingsPage() {
                         className="px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 shadow-md cursor-pointer"
                       >
                         <Ticket className="w-4 h-4" />
-                        <span>View E-Ticket</span>
+                        <span>{t.bookings.viewETicket}</span>
                       </SafarButton>
                     </div>
                     </article>

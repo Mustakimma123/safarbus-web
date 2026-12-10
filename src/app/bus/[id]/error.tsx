@@ -5,6 +5,7 @@ import { BusFront } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { RevealCard } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
 
 export default function BusRouteError({
   reset,
@@ -12,15 +13,17 @@ export default function BusRouteError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useTranslation();
+
   return (
     <AppShell hideMobileNav>
       <div className="bg-safar-hero rounded-b-[28px] text-white px-4 sm:px-6 pt-6 pb-8 shadow-lg">
         <div className="max-w-3xl mx-auto text-center">
           <h1 className="text-lg sm:text-xl font-extrabold">
-            Unable to Load Coach Details
+            {t.busDetails.errorRouteTitle}
           </h1>
           <p className="text-xs text-white/75 mt-1">
-            This route identifier could not be resolved cleanly.
+            {t.busDetails.errorRouteSub}
           </p>
         </div>
       </div>
@@ -34,7 +37,7 @@ export default function BusRouteError({
             <BusFront className="w-7 h-7" />
           </div>
           <p className="text-sm font-bold text-[#181326]">
-            Something went wrong loading this coach.
+            {t.busDetails.errorRouteHeading}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <SafarButton
@@ -42,14 +45,14 @@ export default function BusRouteError({
               onClick={reset}
               className="px-5 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-[#181326] cursor-pointer"
             >
-              Try Again
+              {t.busDetails.tryAgain}
             </SafarButton>
             <SafarLinkButton
               href="/"
               intent="primary"
               className="px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md"
             >
-              Return Home
+              {t.busDetails.returnHome}
             </SafarLinkButton>
           </div>
         </RevealCard>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { SAFAR_EASE } from "@/components/motion/MotionPrimitives";
+import { useTranslation } from "@/context/SafarBusContext";
 
 interface SafarLogoProps {
   compact?: boolean;
@@ -10,11 +11,13 @@ interface SafarLogoProps {
 }
 
 export function SafarLogo({ compact = false, href = "/" }: SafarLogoProps) {
+  const { t } = useTranslation();
+
   return (
     <Link
       href={href}
       className="inline-flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#140A24] rounded-xl"
-      aria-label="SafarBus Home"
+      aria-label={t.common.logoAria}
     >
       {/* Animated App Icon Badge (MotionConfig reducedMotion="user" handles reduced-motion safely post-hydration) */}
       <motion.span

@@ -7,9 +7,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { SAFAR_EASE } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
 import { safarBackend } from "@/services/safarBackend";
 
 export function SpecialOffersCarousel() {
+  const { t } = useTranslation();
   const offersResult = safarBackend.fetchPromoOffers();
   const offers = offersResult.data;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -20,14 +22,14 @@ export function SpecialOffersCarousel() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-extrabold text-[#181326]">
-              Special Offers
+              {t.home.specialOffers}
             </h2>
           </div>
           <Link
             href="/rewards"
             className="text-xs font-bold text-[#EA580C] hover:underline"
           >
-            Rewards
+            {t.home.rewardsLink}
           </Link>
         </div>
 
@@ -40,11 +42,10 @@ export function SpecialOffersCarousel() {
             <Sparkles className="w-5 h-5" />
           </div>
           <p className="text-sm font-extrabold text-[#181326]">
-            No active offers available right now
+            {t.home.noOffersTitle}
           </p>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
-            Verified operator discounts and partner vouchers will appear here
-            once live promotions are connected via Supabase.
+            {t.home.noOffersDesc}
           </p>
         </motion.div>
       </section>
@@ -60,10 +61,10 @@ export function SpecialOffersCarousel() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-extrabold text-[#181326]">
-            Special Offers
+            {t.home.specialOffers}
           </h2>
           <span className="px-2 py-0.5 rounded-md bg-orange-100 text-[#EA580C] text-[10px] font-extrabold tracking-wider uppercase">
-            PROMO
+            {t.home.promoBadge}
           </span>
         </div>
 
@@ -71,7 +72,7 @@ export function SpecialOffersCarousel() {
           <SafarButton
             intent="icon"
             onClick={goPrev}
-            ariaLabel="Previous offer"
+            ariaLabel={t.home.prevOfferAria}
             className="w-7 h-7 rounded-full bg-white border border-[#EAE6E1] flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <ChevronLeft className="w-4 h-4 group-hover/btn:-translate-x-0.5 transition-transform" />
@@ -79,7 +80,7 @@ export function SpecialOffersCarousel() {
           <SafarButton
             intent="icon"
             onClick={goNext}
-            ariaLabel="Next offer"
+            ariaLabel={t.home.nextOfferAria}
             className="w-7 h-7 rounded-full bg-white border border-[#EAE6E1] flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" />

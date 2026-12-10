@@ -42,13 +42,20 @@ import {
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
 import { SafarLogo } from "@/components/SafarLogo";
 import { SpecialOffersCarousel } from "@/components/SpecialOffersCarousel";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
 import { ROUTE_STOPS } from "@/data/stopsDirectory";
+import {
+  getTranslations,
+  localizeStopName,
+  localizeStopRegion,
+  localizeStopType,
+} from "@/i18n/translations";
 import { formatShortDate } from "@/lib/utils";
 
 export default function HomePage() {
   const router = useRouter();
   const { intensity, tier } = useResponsiveParallax();
+  const { language, t } = useTranslation();
 
   const { scrollY } = useScroll();
 
@@ -142,7 +149,6 @@ export default function HomePage() {
   );
 
   const {
-    language,
     setLanguage,
     origin,
     setOrigin,
@@ -163,19 +169,30 @@ export default function HomePage() {
     null
   );
   const [dateModalOpen, setDateModalOpen] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formErrorKey, setFormErrorKey] = useState<
+    "origin" | "dest" | "same" | null
+  >(null);
   const [swapRotation, setSwapRotation] = useState(0);
+
+  const formError =
+    formErrorKey === "origin"
+      ? t.home.errorOriginRequired
+      : formErrorKey === "dest"
+        ? t.home.errorDestRequired
+        : formErrorKey === "same"
+          ? t.home.errorSameCity
+          : null;
 
   const handleSwapCities = () => {
     const prevOrigin = origin;
     setOrigin(destination);
     setDestination(prevOrigin);
     setSwapRotation((r) => r + 180);
-    setFormError(null);
+    setFormErrorKey(null);
   };
 
   const handleSelectCity = (city: string) => {
-    setFormError(null);
+    setFormErrorKey(null);
     if (cityModal === "origin") {
       if (destination && city.toLowerCase() === destination.toLowerCase()) {
         setDestination(origin);
@@ -192,19 +209,19 @@ export default function HomePage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!origin.trim()) {
-      setFormError("Please choose an origin city or boarding hub.");
+      setFormErrorKey("origin");
       return;
     }
     if (!destination.trim()) {
-      setFormError("Please choose a destination city.");
+      setFormErrorKey("dest");
       return;
     }
     if (origin.trim().toLowerCase() === destination.trim().toLowerCase()) {
-      setFormError("Origin and destination cannot be the same.");
+      setFormErrorKey("same");
       return;
     }
 
-    setFormError(null);
+    setFormErrorKey(null);
     addRecentSearch(
       origin.trim(),
       destination.trim(),
@@ -238,12 +255,7 @@ export default function HomePage() {
   const toggleLanguage = () => {
     const next = language === "en" ? "as" : "en";
     setLanguage(next);
-    showToast(
-      next === "as"
-        ? "ভাষা অসমীয়ালৈ সলনি কৰা হ'ল"
-        : "Language switched to English",
-      "info"
-    );
+    showToast(getTranslations(next).common.switchToast, "info");
   };
 
   return (
@@ -265,7 +277,7 @@ export default function HomePage() {
           >
             <Image
               src="/images/hero-night-bus.jpg"
-              alt="SafarBus Highway Coach"
+              alt={t.home.heroImageAlt}
               fill
               priority
               sizes="100vw"
@@ -316,7 +328,7 @@ export default function HomePage() {
                 intent="icon"
                 surface="dark"
                 onClick={toggleLanguage}
-                ariaLabel="Toggle language"
+                ariaLabel={t.common.switchLangAria}
                 className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-white text-sm font-bold flex items-center justify-center cursor-pointer"
               >
                 {language === "as" ? "EN" : "অ"}
@@ -325,7 +337,7 @@ export default function HomePage() {
                 href="/account"
                 intent="icon"
                 surface="dark"
-                ariaLabel="My Account"
+                ariaLabel={t.nav.account}
                 className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-extrabold flex items-center justify-center"
               >
                 {userProfile.avatarInitials}
@@ -344,9 +356,7 @@ export default function HomePage() {
               transition={{ duration: 0.45, ease: SAFAR_EASE }}
               className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight"
             >
-              {language === "as"
-                ? "আপোনাৰ যাত্ৰা, সহজ আৰু নিৰাপদ"
-                : "Book Your Intercity Ride"}
+              {t.home.heroTitle}
             </motion.h1>
 
             <motion.p
@@ -355,9 +365,7 @@ export default function HomePage() {
               transition={{ duration: 0.45, delay: 0.08, ease: SAFAR_EASE }}
               className="text-sm sm:text-base text-white/80 mt-1.5 font-medium"
             >
-              {language === "as"
-                ? "দক্ষিণ শালমাৰা-মানকাচৰ, গোৱালপাৰা আৰু গুৱাহাটীৰ বাছ সেৱা বিচাৰক"
-                : "Search routes across South Salmara-Mankachar, Goalpara, and Guwahati"}
+              {t.home.heroSubtitle}
             </motion.p>
 
             <motion.div
@@ -393,14 +401,14 @@ export default function HomePage() {
             <div className="flex items-center justify-between border-b border-gray-100 pb-3 mb-4">
               <div className="flex items-center gap-6">
                 <span className="relative text-sm font-extrabold text-[#181326] pb-3 -mb-3.5 border-b-2 border-[#24134B]">
-                  {language === "as" ? "এমুখী যাত্ৰা" : "One-way"}
+                  {t.home.oneWay}
                 </span>
               </div>
 
               <div className="flex items-center gap-2">
                 <Users className="w-3.5 h-3.5 text-gray-500" />
                 <label htmlFor="pax-select" className="sr-only">
-                  Passengers
+                  {t.home.passengersLabel}
                 </label>
                 <select
                   id="pax-select"
@@ -410,7 +418,7 @@ export default function HomePage() {
                 >
                   {[1, 2, 3, 4, 5, 6].map((n) => (
                     <option key={n} value={n}>
-                      {n} {n === 1 ? "Passenger" : "Passengers"}
+                      {t.home.passengerOption(n)}
                     </option>
                   ))}
                 </select>
@@ -432,7 +440,9 @@ export default function HomePage() {
                         origin ? "text-[#181326]" : "text-gray-500 font-medium"
                       }`}
                     >
-                      {origin || "Choose origin city"}
+                      {origin
+                        ? localizeStopName(origin, language)
+                        : t.home.chooseOrigin}
                     </span>
                   </button>
                   {origin && (
@@ -442,7 +452,7 @@ export default function HomePage() {
                         e.stopPropagation();
                         setOrigin("");
                       }}
-                      aria-label="Clear origin"
+                      aria-label={t.home.clearOriginAria}
                       className="btn-tactile safar-focus w-7 h-7 rounded-full text-gray-500 hover:text-[#181326] hover:bg-black/5 flex items-center justify-center shrink-0 cursor-pointer mr-9 md:mr-2 group"
                     >
                       <X className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-200" />
@@ -454,7 +464,7 @@ export default function HomePage() {
                 <motion.button
                   type="button"
                   onClick={handleSwapCities}
-                  aria-label="Swap origin and destination"
+                  aria-label={t.home.swapAria}
                   animate={{ rotate: swapRotation }}
                   whileTap={{ scale: 0.9 }}
                   transition={SAFAR_SPRING}
@@ -480,7 +490,9 @@ export default function HomePage() {
                           : "text-gray-500 font-medium"
                       }`}
                     >
-                      {destination || "Choose destination"}
+                      {destination
+                        ? localizeStopName(destination, language)
+                        : t.home.chooseDestination}
                     </span>
                   </button>
                   {destination && (
@@ -490,7 +502,7 @@ export default function HomePage() {
                         e.stopPropagation();
                         setDestination("");
                       }}
-                      aria-label="Clear destination"
+                      aria-label={t.home.clearDestinationAria}
                       className="btn-tactile safar-focus w-7 h-7 rounded-full text-gray-500 hover:text-[#181326] hover:bg-black/5 flex items-center justify-center shrink-0 cursor-pointer group"
                     >
                       <X className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform duration-200" />
@@ -508,11 +520,11 @@ export default function HomePage() {
                 <div className="flex items-center gap-3 min-w-0">
                   <Calendar className="w-4 h-4 text-gray-600 shrink-0" />
                   <span className="text-sm font-bold text-[#181326] truncate">
-                    {formatShortDate(journeyDate)}
+                    {formatShortDate(journeyDate, language)}
                   </span>
                 </div>
                 <span className="text-xs font-medium text-gray-500 shrink-0">
-                  Depart
+                  {t.home.depart}
                 </span>
               </button>
             </div>
@@ -537,7 +549,7 @@ export default function HomePage() {
               intent="primary"
               className="mt-4 w-full h-13 rounded-2xl bg-safar-cta text-white font-extrabold text-base shadow-lg hover:shadow-xl cursor-pointer"
             >
-              {language === "as" ? "বাছ বিচাৰক" : "Search"}
+              {t.home.searchButton}
             </SafarButton>
           </motion.form>
         </motion.div>
@@ -551,14 +563,14 @@ export default function HomePage() {
           className="flex items-center justify-center gap-2 text-xs font-medium text-gray-500 will-change-transform"
         >
           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>24/7 online booking • Clear fares • No hidden fees</span>
+          <span>{t.home.trustStrip}</span>
         </motion.div>
 
         {/* Scroll-Linked Home Section 1: Recent Searches */}
         <ScrollLinkedSection intensity={intensity} className="space-y-3">
           <RevealHeading className="flex items-center justify-between">
             <h2 className="text-base font-extrabold text-[#181326]">
-              Recent Searches
+              {t.home.recentSearches}
             </h2>
             {recentSearches.length > 0 && (
               <SafarButton
@@ -567,14 +579,14 @@ export default function HomePage() {
                 onClick={clearRecentSearches}
                 className="px-2 py-1 rounded-lg text-xs font-bold text-rose-600 hover:text-rose-700 hover:bg-rose-50 cursor-pointer"
               >
-                Clear
+                {t.common.clear}
               </SafarButton>
             )}
           </RevealHeading>
 
           {recentSearches.length === 0 ? (
             <RevealCard className="bg-white rounded-2xl border border-[#EAE6E1] p-5 text-center text-xs text-gray-500">
-              Your recent route searches will appear here for quick access.
+              {t.home.recentEmpty}
             </RevealCard>
           ) : (
             <div className="flex flex-wrap gap-3">
@@ -602,12 +614,13 @@ export default function HomePage() {
                     </span>
                     <div className="text-left">
                       <p className="text-xs sm:text-sm font-extrabold text-[#181326] flex items-center gap-1.5">
-                        <span>{item.from}</span>
+                        <span>{localizeStopName(item.from, language)}</span>
                         <ArrowRight className="w-3.5 h-3.5 text-[#EA580C]" />
-                        <span>{item.to}</span>
+                        <span>{localizeStopName(item.to, language)}</span>
                       </p>
                       <p className="text-[11px] text-gray-500">
-                        {formatShortDate(item.date)} • {item.passengers} Pax
+                        {formatShortDate(item.date, language)} •{" "}
+                        {t.home.paxShort(item.passengers)}
                       </p>
                     </div>
                     <ChevronRight className="w-4 h-4 text-gray-300 ml-1 group-hover:translate-x-0.5 group-hover:text-[#EA580C] transition-all" />
@@ -628,48 +641,54 @@ export default function HomePage() {
           <RevealHeading
             title={
               <h2 className="text-base font-extrabold text-[#181326]">
-                Boarding Hubs
+                {t.home.boardingHubs}
               </h2>
             }
             subtitle={
-              <p className="text-xs text-gray-500">
-                Select a hub to pre-fill your origin stop
-              </p>
+              <p className="text-xs text-gray-500">{t.home.boardingHubsSub}</p>
             }
           />
 
           <StaggerContainer className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {ROUTE_STOPS.filter((h) => h.popular).map((hub) => (
-              <StaggerItem key={hub.id} variant="scale">
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (hub.name === "Guwahati") {
-                      setDestination("Guwahati");
-                      showToast("Destination set to Guwahati", "info");
-                    } else {
-                      setOrigin(hub.name);
-                      if (!destination) setDestination("Guwahati");
-                      showToast(`Origin set to ${hub.name}`, "info");
-                    }
-                    setFormError(null);
-                  }}
-                  className="btn-tactile safar-focus w-full bg-white hover:bg-orange-50/50 border border-[#EAE6E1] hover:border-orange-200 rounded-2xl p-3.5 text-left shadow-xs hover:shadow-md cursor-pointer group"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="text-sm font-extrabold text-[#181326] group-hover:text-[#EA580C] transition truncate">
-                      {hub.name}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-orange-50 text-[#EA580C] text-[10px] font-bold shrink-0">
-                      {hub.type}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-gray-500 mt-1 truncate">
-                    {hub.region}
-                  </p>
-                </button>
-              </StaggerItem>
-            ))}
+            {ROUTE_STOPS.filter((h) => h.popular).map((hub) => {
+              const displayHubName = localizeStopName(hub.name, language);
+              return (
+                <StaggerItem key={hub.id} variant="scale">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (hub.name === "Guwahati") {
+                        setDestination("Guwahati");
+                        showToast(
+                          t.home.destSetToast(
+                            localizeStopName("Guwahati", language)
+                          ),
+                          "info"
+                        );
+                      } else {
+                        setOrigin(hub.name);
+                        if (!destination) setDestination("Guwahati");
+                        showToast(t.home.originSetToast(displayHubName), "info");
+                      }
+                      setFormErrorKey(null);
+                    }}
+                    className="btn-tactile safar-focus w-full bg-white hover:bg-orange-50/50 border border-[#EAE6E1] hover:border-orange-200 rounded-2xl p-3.5 text-left shadow-xs hover:shadow-md cursor-pointer group"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-extrabold text-[#181326] group-hover:text-[#EA580C] transition truncate">
+                        {displayHubName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-orange-50 text-[#EA580C] text-[10px] font-bold shrink-0">
+                        {localizeStopType(hub.type, language)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-gray-500 mt-1 truncate">
+                      {localizeStopRegion(hub.id, hub.region, language)}
+                    </p>
+                  </button>
+                </StaggerItem>
+              );
+            })}
           </StaggerContainer>
         </ScrollLinkedSection>
       </div>

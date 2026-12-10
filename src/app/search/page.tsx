@@ -18,6 +18,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { BusCard } from "@/components/BusCard";
 import { DatePickerModal } from "@/components/DatePickerModal";
+import { LocalizedLoadingFallback } from "@/components/LocalizedLoadingFallback";
 import {
   AnimatedBusRouteTrack,
   RevealCard,
@@ -28,7 +29,8 @@ import {
   StaggerItem,
 } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { localizeStopName } from "@/i18n/translations";
 import {
   addDaysToDateStr,
   formatCompactDayMonth,
@@ -52,6 +54,7 @@ function SearchResultsContent() {
     setDestination,
     setJourneyDate,
   } = useSafarBus();
+  const { language, t } = useTranslation();
 
   const todayStr = getTodayDateStr();
   const from = searchParams.get("from") || ctxOrigin || "";
@@ -139,12 +142,7 @@ function SearchResultsContent() {
     );
   };
 
-  const sortLabels: Record<SortOption, string> = {
-    cheapest: "Cheapest",
-    earliest: "Earliest",
-    fastest: "Fastest",
-    seats: "Most Seats",
-  };
+  const sortLabels: Record<SortOption, string> = t.search.sortOptions;
 
   const hasValidRoute = Boolean(
     from.trim() &&
@@ -162,7 +160,7 @@ function SearchResultsContent() {
               href="/"
               intent="icon"
               surface="dark"
-              ariaLabel="Back to search"
+              ariaLabel={t.search.backToSearchAria}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
             >
               <ArrowLeft className="w-5 h-5 group-hover/btn:-translate-x-0.5 transition-transform" />
@@ -176,13 +174,16 @@ function SearchResultsContent() {
               className="text-center min-w-0"
             >
               <h1 className="text-base sm:text-lg font-extrabold flex items-center justify-center gap-2 truncate">
-                <span>{from || "Origin"}</span>
+                <span>
+                  {from ? localizeStopName(from, language) : t.search.originFallback}
+                </span>
                 <ArrowRight className="w-4 h-4 text-[#F97316] shrink-0" />
-                <span>{to || "Destination"}</span>
+                <span>
+                  {to ? localizeStopName(to, language) : t.search.destFallback}
+                </span>
               </h1>
               <p className="text-xs text-white/75 mt-0.5">
-                {formatShortDate(date)} • {pax}{" "}
-                {pax === 1 ? "Passenger" : "Passengers"}
+                {formatShortDate(date, language)} • {t.home.passengerOption(pax)}
               </p>
               {hasValidRoute && (
                 <AnimatedBusRouteTrack
@@ -196,8 +197,8 @@ function SearchResultsContent() {
               type="button"
               disabled={!hasValidRoute}
               onClick={() => navigateSearch(to, from, date)}
-              aria-label="Swap route direction"
-              title="Swap route"
+              aria-label={t.search.swapRouteAria}
+              title={t.search.swapRouteTitle}
               whileHover={hasValidRoute ? { rotate: 180 } : undefined}
               whileTap={hasValidRoute ? { scale: 0.92 } : undefined}
               transition={SAFAR_SPRING}
@@ -208,17 +209,17 @@ function SearchResultsContent() {
           </div>
 
           {/* Date Strip */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <SafarButton
               intent="secondary"
               surface="dark"
               enableRipple={false}
               disabled={date <= todayStr}
               onClick={() => navigateSearch(from, to, prevDate)}
-              className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer disabled:cursor-not-allowed"
+              className="px-2.5 sm:px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-35 text-[11px] sm:text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-3.5 h-3.5 group-hover/btn:-translate-x-0.5 transition-transform" />
-              <span>{formatCompactDayMonth(prevDate)}</span>
+              <span>{formatCompactDayMonth(prevDate, language)}</span>
             </SafarButton>
 
             <motion.div
@@ -226,11 +227,11 @@ function SearchResultsContent() {
               initial={{ opacity: 0, scale: 0.97 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.22, ease: SAFAR_EASE }}
-              className="flex-1 bg-white text-[#181326] rounded-full py-2 px-4 text-center text-xs sm:text-sm font-extrabold shadow-sm truncate"
+              className="flex-1 min-w-0 bg-white text-[#181326] rounded-full py-2 px-2.5 sm:px-4 text-center text-[11px] sm:text-sm font-extrabold shadow-sm truncate"
             >
-              {formatCompactDayMonth(date)} •{" "}
+              {formatCompactDayMonth(date, language)} •{" "}
               <span className="text-gray-500">
-                {rawBuses.length} {rawBuses.length === 1 ? "Bus" : "Buses"}
+                {t.search.busesCountBadge(rawBuses.length)}
               </span>
             </motion.div>
 
@@ -239,9 +240,9 @@ function SearchResultsContent() {
               surface="dark"
               enableRipple={false}
               onClick={() => navigateSearch(from, to, nextDate)}
-              className="px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
+              className="px-2.5 sm:px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-[11px] sm:text-xs font-semibold flex items-center gap-1 shrink-0 cursor-pointer"
             >
-              <span>{formatCompactDayMonth(nextDate)}</span>
+              <span>{formatCompactDayMonth(nextDate, language)}</span>
               <ChevronRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
             </SafarButton>
 
@@ -249,7 +250,7 @@ function SearchResultsContent() {
               intent="icon"
               surface="dark"
               onClick={() => setCalendarOpen(true)}
-              ariaLabel="Pick another date"
+              ariaLabel={t.search.pickAnotherDateAria}
               className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Calendar className="w-4 h-4 text-white" />
@@ -267,23 +268,23 @@ function SearchResultsContent() {
             <SafarButton
               intent="secondary"
               onClick={() => setSortOpen((v) => !v)}
-              ariaLabel={`Sort buses, currently ${sortLabels[sortBy]}`}
+              ariaLabel={t.search.sortButtonAria(sortLabels[sortBy])}
               className="px-3.5 py-2 rounded-full bg-white border border-[#EAE6E1] hover:border-orange-300 text-xs font-bold text-[#181326] flex items-center gap-1.5 shadow-2xs cursor-pointer"
             >
               <ArrowUpDown className="w-3.5 h-3.5 text-[#EA580C] group-hover/btn:scale-110 transition-transform" />
-              <span>Sort: {sortLabels[sortBy]}</span>
+              <span>{t.search.sortLabel(sortLabels[sortBy])}</span>
             </SafarButton>
 
             <AnimatePresence>
               {sortOpen && (
                 <motion.div
                   role="menu"
-                  aria-label="Sort buses"
+                  aria-label={t.search.sortMenuAria}
                   initial={{ opacity: 0, y: 6, scale: 0.96 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: 4, scale: 0.97 }}
                   transition={{ duration: 0.16, ease: SAFAR_EASE }}
-                  className="absolute left-0 mt-1.5 w-44 bg-white rounded-2xl shadow-xl border border-[#EAE6E1] py-1.5 z-40 origin-top-left"
+                  className="absolute left-0 mt-1.5 w-48 bg-white rounded-2xl shadow-xl border border-[#EAE6E1] py-1.5 z-40 origin-top-left"
                 >
                   {(Object.keys(sortLabels) as SortOption[]).map((opt) => (
                     <button
@@ -312,11 +313,11 @@ function SearchResultsContent() {
           <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1 py-0.5">
             {(
               [
-                { id: "all", label: "All" },
-                { id: "ac", label: "AC" },
-                { id: "non-ac", label: "Non-AC" },
-                { id: "under-1200", label: "Under ₹1,200" },
-                { id: "night", label: "Night" },
+                { id: "all", label: t.search.filterOptions.all },
+                { id: "ac", label: t.search.filterOptions.ac },
+                { id: "non-ac", label: t.search.filterOptions.nonAc },
+                { id: "under-1200", label: t.search.filterOptions.under1200 },
+                { id: "night", label: t.search.filterOptions.night },
               ] as { id: FilterOption; label: string }[]
             ).map((chip) => {
               const active = activeFilter === chip.id;
@@ -352,11 +353,12 @@ function SearchResultsContent() {
           className="relative z-10 flex items-center justify-between text-xs"
         >
           <span className="font-extrabold text-[#181326]">
-            Showing {filteredBuses.length}{" "}
-            {filteredBuses.length === 1 ? "bus" : "buses"}
+            {t.search.showingCount(filteredBuses.length)}
           </span>
           <span className="text-gray-500 font-medium">
-            {IS_BACKEND_CONNECTED ? "All taxes included" : "Live sync pending"}
+            {IS_BACKEND_CONNECTED
+              ? t.search.allTaxesIncluded
+              : t.search.liveSyncPending}
           </span>
         </RevealSection>
 
@@ -370,18 +372,17 @@ function SearchResultsContent() {
               <BusFront className="w-7 h-7" />
             </div>
             <h2 className="text-base font-extrabold text-[#181326]">
-              Select origin and destination
+              {t.search.selectRouteTitle}
             </h2>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Choose both a boarding stop and a destination to search available
-              intercity coaches.
+              {t.search.selectRouteDesc}
             </p>
             <SafarLinkButton
               href="/"
               intent="primary"
               className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md"
             >
-              <span>Choose Route</span>
+              <span>{t.search.chooseRouteCta}</span>
               <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
             </SafarLinkButton>
           </RevealCard>
@@ -395,22 +396,22 @@ function SearchResultsContent() {
               <Database className="w-7 h-7" />
             </div>
             <span className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
-              Backend Integration Pending
+              {t.common.backendIntegrationPending}
             </span>
             <h2 className="text-base sm:text-lg font-extrabold text-[#181326]">
-              Live bus schedules are not connected yet
+              {t.search.pendingTitle}
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
-              Searching{" "}
+              {t.search.pendingDescPrefix}{" "}
               <span className="font-bold text-[#181326]">
-                {from} → {to}
+                {localizeStopName(from, language)} →{" "}
+                {localizeStopName(to, language)}
               </span>{" "}
-              on{" "}
+              {t.search.pendingDescOn}{" "}
               <span className="font-bold text-[#181326]">
-                {formatShortDate(date)}
+                {formatShortDate(date, language)}
               </span>
-              . Real operator coaches, fares, and live seat counts will load
-              automatically once Supabase is connected.
+              . {t.search.pendingDescSuffix}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <SafarButton
@@ -418,14 +419,14 @@ function SearchResultsContent() {
                 onClick={() => setCalendarOpen(true)}
                 className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-bold text-[#181326] cursor-pointer"
               >
-                Change Date
+                {t.search.changeDate}
               </SafarButton>
               <SafarLinkButton
                 href="/"
                 intent="primary"
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md"
               >
-                <span>Modify Search</span>
+                <span>{t.search.modifySearch}</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
               </SafarLinkButton>
             </div>
@@ -440,7 +441,7 @@ function SearchResultsContent() {
               <BusFront className="w-7 h-7" />
             </div>
             <h2 className="text-base font-extrabold text-[#181326]">
-              No buses match your current filter
+              {t.search.noFilterMatchTitle}
             </h2>
             <SafarButton
               intent="secondary"
@@ -448,7 +449,7 @@ function SearchResultsContent() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#1A102B] text-white text-xs font-bold cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5 group-hover/btn:-rotate-90 transition-transform duration-300" />
-              <span>Reset Filters</span>
+              <span>{t.search.resetFilters}</span>
             </SafarButton>
           </RevealCard>
         ) : (
@@ -474,13 +475,7 @@ function SearchResultsContent() {
 
 export default function SearchPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#F6F5F4] text-sm font-semibold text-gray-500">
-          Loading search page...
-        </div>
-      }
-    >
+    <Suspense fallback={<LocalizedLoadingFallback kind="search" />}>
       <SearchResultsContent />
     </Suspense>
   );

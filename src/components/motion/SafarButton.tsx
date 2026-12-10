@@ -8,6 +8,7 @@ import {
   SAFAR_EASE,
   useSharedMotionEnv,
 } from "@/components/motion/MotionPrimitives";
+import { useTranslation } from "@/context/SafarBusContext";
 
 export type SafarButtonIntent =
   | "primary"
@@ -78,6 +79,7 @@ export function SafarButton({
   ariaLabel,
   title,
 }: SafarButtonProps) {
+  const { t } = useTranslation();
   const { reducedMotion: reduced, hasFineHover } = useSharedMotionEnv();
   const [ripples, setRipples] = useState<RippleInstance[]>([]);
 
@@ -146,7 +148,7 @@ export function SafarButton({
       {loading ? (
         <span className="inline-flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin shrink-0" />
-          <span>{loadingText || "Processing..."}</span>
+          <span>{loadingText || t.common.processing}</span>
         </span>
       ) : (
         children

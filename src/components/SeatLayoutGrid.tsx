@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { SAFAR_EASE, SAFAR_SPRING } from "@/components/motion/MotionPrimitives";
+import { useTranslation } from "@/context/SafarBusContext";
 import { BusSeat, DeckType } from "@/types/safarbus";
 import { formatRupees } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ export function SeatLayoutGrid({
   layoutLabel,
   onToggleSeat,
 }: SeatLayoutGridProps) {
+  const { t } = useTranslation();
   const [activeDeck, setActiveDeck] = useState<DeckType>("lower");
 
   const deckSeats = useMemo(
@@ -43,12 +45,12 @@ export function SeatLayoutGrid({
 
   const deckTitle = hasDoubleDeck
     ? activeDeck === "lower"
-      ? "Lower Deck"
-      : "Upper Deck"
-    : "Single Deck";
+      ? t.busDetails.lowerDeckTitle
+      : t.busDetails.upperDeckTitle
+    : t.busDetails.singleDeckTitle;
 
   const deckSub =
-    activeDeck === "upper" ? "1×2 Sleeper Berths" : layoutLabel;
+    activeDeck === "upper" ? t.busDetails.upperDeckSub : layoutLabel;
 
   return (
     <div className="bg-[#FAF7F2] border border-[#EAE4DC] rounded-3xl p-4 sm:p-6 shadow-xs">
@@ -56,7 +58,7 @@ export function SeatLayoutGrid({
       {hasDoubleDeck && (
         <div
           role="tablist"
-          aria-label="Bus Deck Selection"
+          aria-label={t.busDetails.deckSelectionAria}
           className="mb-4 p-1 bg-white rounded-2xl border border-[#EAE4DC] grid grid-cols-2 gap-1"
         >
           {(["lower", "upper"] as DeckType[]).map((deck) => {
@@ -81,8 +83,8 @@ export function SeatLayoutGrid({
                 )}
                 <span className="relative z-10">
                   {deck === "lower"
-                    ? "Lower Deck (Seater)"
-                    : "Upper Deck (Sleeper)"}
+                    ? t.busDetails.lowerDeckTab
+                    : t.busDetails.upperDeckTab}
                 </span>
               </button>
             );
@@ -101,7 +103,7 @@ export function SeatLayoutGrid({
 
         <div
           className="w-10 h-10 rounded-full bg-white border border-[#E2DCD3] flex items-center justify-center text-gray-500 shadow-xs"
-          title="Driver Side"
+          title={t.busDetails.driverSideTitle}
         >
           <svg
             viewBox="0 0 24 24"
@@ -184,14 +186,24 @@ interface SeatButtonProps {
 }
 
 function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
+  const { t } = useTranslation();
   const isUnavailable = seat.status !== "available";
   const isSleeper = seat.kind === "sleeper";
 
   const caption =
     seat.status === "booked" || seat.status === "female"
-      ? "Sold"
+      ? t.busDetails.soldCaption
       : seat.status === "locked"
-      ? "Locked"
+      ? t.busDetails.lockedCaption
+      : formatRupees(seat.price);
+
+  const statusText =
+    seat.status === "booked"
+      ? t.busDetails.legend.booked
+      : seat.status === "female"
+      ? t.busDetails.legend.female
+      : seat.status === "locked"
+      ? t.busDetails.legend.locked
       : formatRupees(seat.price);
 
   const captionColor =
@@ -213,9 +225,7 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
       whileHover={isUnavailable ? undefined : { scale: 1.05 }}
       whileTap={isUnavailable ? undefined : { scale: 0.93 }}
       transition={SAFAR_SPRING}
-      aria-label={`Seat ${seat.label}, ${
-        isUnavailable ? seat.status : formatRupees(seat.price)
-      }${selected ? ", selected" : ""}`}
+      aria-label={t.busDetails.seatAria(seat.label, statusText, selected)}
       className={`group flex flex-col items-center gap-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] focus-visible:ring-offset-2 ${
         isUnavailable ? "cursor-not-allowed" : "cursor-pointer"
       }`}

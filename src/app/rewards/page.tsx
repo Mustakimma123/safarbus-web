@@ -10,17 +10,18 @@ import {
   StaggerItem,
 } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
 import { IS_BACKEND_CONNECTED, safarBackend } from "@/services/safarBackend";
 
 export default function RewardsPage() {
   const { showToast } = useSafarBus();
+  const { t } = useTranslation();
   const couponsResult = safarBackend.fetchCoupons();
   const coupons = couponsResult.data;
 
   const handleCopy = (code: string) => {
     navigator.clipboard?.writeText(code).catch(() => {});
-    showToast(`Copied promo code ${code}`);
+    showToast(t.rewards.copiedPromoToast(code));
   };
 
   return (
@@ -32,7 +33,7 @@ export default function RewardsPage() {
             intent="icon"
             surface="dark"
             className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
-            ariaLabel="Back to My Account"
+            ariaLabel={t.rewards.backToAccountAria}
           >
             <ArrowLeft className="w-5 h-5 group-hover/btn:-translate-x-0.5 transition-transform" />
           </SafarLinkButton>
@@ -40,11 +41,11 @@ export default function RewardsPage() {
             immediate
             eyebrow={
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                PROMOTIONS &amp; VOUCHERS
+                {t.rewards.eyebrow}
               </p>
             }
             title={
-              <h1 className="text-2xl font-extrabold">My Coupons &amp; Rewards</h1>
+              <h1 className="text-2xl font-extrabold">{t.rewards.title}</h1>
             }
           />
         </div>
@@ -62,22 +63,21 @@ export default function RewardsPage() {
             </div>
             {!IS_BACKEND_CONNECTED && (
               <span className="inline-block px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-extrabold uppercase tracking-wide">
-                Supabase Sync Pending
+                {t.common.supabaseSyncPending}
               </span>
             )}
             <h2 className="text-base font-extrabold text-[#181326]">
-              No coupons or rewards available
+              {t.rewards.emptyTitle}
             </h2>
             <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
-              Verified operator promo codes and partner QR vouchers will load
-              here once Supabase integration is enabled.
+              {t.rewards.emptyDesc}
             </p>
             <SafarLinkButton
               href="/"
               intent="primary"
               className="inline-block px-5 py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold shadow-md"
             >
-              Back to Home
+              {t.rewards.backHomeBtn}
             </SafarLinkButton>
           </RevealCard>
         ) : (
@@ -94,7 +94,7 @@ export default function RewardsPage() {
                     {coupon.partner}
                   </span>
                   <span className="text-[11px] font-semibold text-gray-400">
-                    Valid until {coupon.validUntil}
+                    {t.rewards.validUntil(coupon.validUntil)}
                   </span>
                 </div>
                 <h2 className="text-base font-extrabold text-[#181326]">

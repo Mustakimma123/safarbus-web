@@ -5,7 +5,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BusFront, ChevronRight, MapPin, Search, X } from "lucide-react";
 import { SAFAR_EASE, SAFAR_SPRING } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
 import { ROUTE_STOPS } from "@/data/stopsDirectory";
+import {
+  localizeStopName,
+  localizeStopRegion,
+  localizeStopType,
+  STOP_LOCALIZATION,
+} from "@/i18n/translations";
 import { HubStop } from "@/types/safarbus";
 
 interface CityPickerModalProps {
@@ -32,12 +39,13 @@ function CityPickerDialog({
   onSelect,
   onClose,
 }: CityPickerModalProps) {
+  const { language, t } = useTranslation();
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const t = setTimeout(() => inputRef.current?.focus(), 80);
-    return () => clearTimeout(t);
+    const tTimer = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(tTimer);
   }, []);
 
   useEffect(() => {
@@ -52,19 +60,29 @@ function CityPickerDialog({
     const q = query.trim().toLowerCase();
     return ROUTE_STOPS.filter((hub) => {
       if (!q) return hub.popular || hub.name === "Guwahati";
+      const metaAs = STOP_LOCALIZATION[hub.id];
       return (
         hub.name.toLowerCase().includes(q) ||
-        hub.region.toLowerCase().includes(q)
+        hub.region.toLowerCase().includes(q) ||
+        (metaAs &&
+          (metaAs.nameAs.toLowerCase().includes(q) ||
+            metaAs.regionAs.toLowerCase().includes(q)))
       );
     });
   }, [query]);
 
   const trimmedQuery = query.trim();
   const hasExactMatch = ROUTE_STOPS.some(
-    (h) => h.name.toLowerCase() === trimmedQuery.toLowerCase()
+    (h) =>
+      h.name.toLowerCase() === trimmedQuery.toLowerCase() ||
+      STOP_LOCALIZATION[h.id]?.nameAs.toLowerCase() ===
+        trimmedQuery.toLowerCase()
   );
 
-  const title = mode === "origin" ? "Choose origin" : "Choose destination";
+  const title =
+    mode === "origin"
+      ? t.cityPicker.chooseOriginTitle
+      : t.cityPicker.chooseDestTitle;
 
   return (
     <motion.div
@@ -94,13 +112,13 @@ function CityPickerDialog({
           <div>
             <h2 className="text-lg font-extrabold text-[#181326]">{title}</h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Search cities and stops
+              {t.cityPicker.subtitle}
             </p>
           </div>
           <SafarButton
             intent="icon"
             onClick={onClose}
-            ariaLabel="Close modal"
+            ariaLabel={t.cityPicker.closeModalAria}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <X className="w-4 h-4 group-hover/btn:rotate-90 transition-transform duration-200" />
@@ -115,7 +133,7 @@ function CityPickerDialog({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search town, village, or stop"
+              placeholder={t.cityPicker.placeholder}
               className="w-full text-sm text-[#181326] placeholder:text-gray-400 focus:outline-none bg-transparent"
             />
             {query && (
@@ -123,7 +141,7 @@ function CityPickerDialog({
                 intent="icon"
                 onClick={() => setQuery("")}
                 className="p-1 rounded-full text-gray-400 hover:text-gray-600 cursor-pointer"
-                ariaLabel="Clear search"
+                ariaLabel={t.cityPicker.clearSearchAria}
               >
                 <X className="w-3.5 h-3.5 group-hover/btn:rotate-90 transition-transform duration-200" />
               </SafarButton>
@@ -132,7 +150,7 @@ function CityPickerDialog({
         </div>
 
         <div className="px-5 py-2 text-[11px] font-bold tracking-wider uppercase text-gray-500 border-b border-gray-100">
-          {query ? "MATCHING BOARDING STOPS" : "BOARDING HUBS"}
+          {query ? t.cityPicker.matchingHeader : t.cityPicker.defaultHeader}
         </div>
 
         <div className="overflow-y-auto flex-1 divide-y divide-gray-100 px-3 pb-4">
@@ -151,9 +169,11 @@ function CityPickerDialog({
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#181326] truncate">
-                    Use &ldquo;{trimmedQuery}&rdquo;
+                    {t.cityPicker.useCustomStop(trimmedQuery)}
                   </p>
-                  <p className="text-xs text-gray-500">Custom stop query</p>
+                  <p className="text-xs text-gray-500">
+                    {t.cityPicker.customStopSub}
+                  </p>
                 </div>
               </div>
               <ChevronRight className="w-4 h-4 text-gray-300 shrink-0" />
@@ -163,7 +183,7 @@ function CityPickerDialog({
           {filteredHubs.length === 0 && !trimmedQuery ? (
             <div className="py-12 text-center">
               <p className="text-sm font-semibold text-gray-700">
-                No boarding stops loaded
+                {t.cityPicker.noStopsLoaded}
               </p>
             </div>
           ) : (
@@ -173,6 +193,13 @@ function CityPickerDialog({
               const isOther =
                 otherCity.trim().length > 0 &&
                 hub.name.toLowerCase() === otherCity.toLowerCase();
+              const displayName = localizeStopName(hub.name, language);
+              const displayRegion = localizeStopRegion(
+                hub.id,
+                hub.region,
+                language
+              );
+              const displayType = localizeStopType(hub.type, language);
               return (
                 <motion.button
                   key={hub.id}
@@ -201,28 +228,28 @@ function CityPickerDialog({
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-[#181326] truncate">
-                          {hub.name}
+                          {displayName}
                         </span>
                         {isSelected && (
                           <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-600 text-white">
-                            Selected
+                            {t.cityPicker.selectedBadge}
                           </span>
                         )}
                         {isOther && (
                           <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-100 text-gray-500">
-                            Will swap
+                            {t.cityPicker.willSwapBadge}
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-gray-500 truncate mt-0.5">
-                        {hub.region}
+                        {displayRegion}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="px-2.5 py-0.5 rounded-full bg-orange-50 text-[#EA580C] text-[11px] font-bold">
-                      {hub.type}
+                      {displayType}
                     </span>
                     <ChevronRight className="w-4 h-4 text-gray-300 group-hover:translate-x-0.5 group-hover:text-[#EA580C] transition-all" />
                   </div>

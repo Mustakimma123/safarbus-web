@@ -8,7 +8,13 @@ import {
   SAFAR_SPRING,
 } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
-import { getTodayDateStr, getTomorrowDateStr } from "@/lib/utils";
+import { useTranslation } from "@/context/SafarBusContext";
+import {
+  formatCalendarMonthYear,
+  getCalendarWeekdays,
+  getTodayDateStr,
+  getTomorrowDateStr,
+} from "@/lib/utils";
 
 interface DatePickerModalProps {
   open: boolean;
@@ -30,6 +36,7 @@ function DatePickerDialog({
   onConfirm,
   onClose,
 }: DatePickerModalProps) {
+  const { language, t } = useTranslation();
   const todayStr = getTodayDateStr();
   const tomorrowStr = getTomorrowDateStr();
   const initialDate =
@@ -52,13 +59,8 @@ function DatePickerDialog({
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const firstWeekday = new Date(viewYear, viewMonth, 1).getDay();
-  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(
-    "en-US",
-    {
-      month: "long",
-      year: "numeric",
-    }
-  );
+  const monthLabel = formatCalendarMonthYear(viewYear, viewMonth, language);
+  const weekdays = getCalendarWeekdays(language);
 
   const canGoPrev = !(viewYear === todayY && viewMonth === todayM - 1);
 
@@ -102,7 +104,7 @@ function DatePickerDialog({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="Select Journey Date"
+      aria-label={t.datePicker.title}
     >
       <motion.div
         initial={{ y: 28, scale: 0.98 }}
@@ -119,16 +121,16 @@ function DatePickerDialog({
         <div className="px-5 pt-3 pb-3 flex items-start justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-[#181326]">
-              Select Journey Date
+              {t.datePicker.title}
             </h2>
             <p className="text-xs text-gray-500 mt-0.5">
-              Choose your departure date
+              {t.datePicker.subtitle}
             </p>
           </div>
           <SafarButton
             intent="icon"
             onClick={onClose}
-            ariaLabel="Close calendar"
+            ariaLabel={t.datePicker.closeCalendarAria}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <X className="w-4 h-4 group-hover/btn:rotate-90 transition-transform duration-200" />
@@ -149,7 +151,7 @@ function DatePickerDialog({
                 : "border-gray-200 text-gray-700 hover:bg-gray-50"
             }`}
           >
-            Today
+            {t.common.today}
           </SafarButton>
           <SafarButton
             intent="secondary"
@@ -165,7 +167,7 @@ function DatePickerDialog({
                 : "border-gray-200 text-gray-700 hover:bg-gray-50"
             }`}
           >
-            Tomorrow
+            {t.common.tomorrow}
           </SafarButton>
         </div>
 
@@ -174,7 +176,7 @@ function DatePickerDialog({
             intent="icon"
             onClick={prevMonth}
             disabled={!canGoPrev}
-            ariaLabel="Previous month"
+            ariaLabel={t.datePicker.prevMonthAria}
             className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 disabled:opacity-35 flex items-center justify-center text-gray-600 cursor-pointer disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-4 h-4 group-hover/btn:-translate-x-0.5 transition-transform" />
@@ -191,7 +193,7 @@ function DatePickerDialog({
           <SafarButton
             intent="icon"
             onClick={nextMonth}
-            ariaLabel="Next month"
+            ariaLabel={t.datePicker.nextMonthAria}
             className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" />
@@ -199,7 +201,7 @@ function DatePickerDialog({
         </div>
 
         <div className="px-5 grid grid-cols-7 text-center text-[11px] font-semibold text-gray-500 pb-2">
-          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((wd) => (
+          {weekdays.map((wd) => (
             <div key={wd}>{wd}</div>
           ))}
         </div>
@@ -251,7 +253,7 @@ function DatePickerDialog({
             }}
             className="w-full py-3.5 rounded-2xl bg-safar-cta text-white font-bold text-sm shadow-lg cursor-pointer"
           >
-            Confirm Date
+            {t.datePicker.confirmDate}
           </SafarButton>
         </div>
       </motion.div>

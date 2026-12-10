@@ -11,9 +11,11 @@ import {
   SAFAR_SPRING,
 } from "@/components/motion/MotionPrimitives";
 import { SafarLinkButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
 
 export default function LegalPage() {
   const [tab, setTab] = useState<"privacy" | "terms">("privacy");
+  const { t } = useTranslation();
 
   return (
     <AppShell>
@@ -24,7 +26,7 @@ export default function LegalPage() {
             intent="icon"
             surface="dark"
             className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
-            ariaLabel="Back to My Account"
+            ariaLabel={t.legal.backToAccountAria}
           >
             <ArrowLeft className="w-5 h-5 group-hover/btn:-translate-x-0.5 transition-transform" />
           </SafarLinkButton>
@@ -32,10 +34,10 @@ export default function LegalPage() {
             immediate
             eyebrow={
               <p className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
-                SAFARBUS POLICIES
+                {t.legal.eyebrow}
               </p>
             }
-            title={<h1 className="text-2xl font-extrabold">Privacy &amp; Terms</h1>}
+            title={<h1 className="text-2xl font-extrabold">{t.legal.title}</h1>}
           />
         </div>
       </div>
@@ -48,7 +50,7 @@ export default function LegalPage() {
         >
           <div
             role="tablist"
-            aria-label="Legal Document Tabs"
+            aria-label={t.legal.tabListAria}
             className="grid grid-cols-2 gap-1"
           >
           {(["privacy", "terms"] as const).map((item) => {
@@ -72,7 +74,7 @@ export default function LegalPage() {
                   />
                 )}
                 <span className="relative z-10">
-                  {item === "privacy" ? "Privacy Policy" : "Terms of Service"}
+                  {item === "privacy" ? t.legal.tabPrivacy : t.legal.tabTerms}
                 </span>
               </button>
             );
@@ -91,41 +93,26 @@ export default function LegalPage() {
           >
             <div className="flex items-center gap-2 text-[#EA580C] font-bold text-xs">
               <ShieldCheck className="w-4 h-4" />
-              <span>SafarBus Frontend Edition</span>
+              <span>{t.legal.badge}</span>
             </div>
 
             {tab === "privacy" ? (
               <>
                 <h2 className="text-lg font-extrabold text-[#181326]">
-                  How SafarBus Handles Your Data
+                  {t.legal.privacyHeading}
                 </h2>
-                <p>
-                  In this frontend release, your profile details, preferences,
-                  recent searches, and saved travelers are stored exclusively in
-                  your browser&apos;s localStorage and are never transmitted to
-                  an external server.
-                </p>
-                <p>
-                  Once Supabase authentication and booking services are
-                  integrated, account synchronization will follow explicit user
-                  sign-in and consent.
-                </p>
+                {t.legal.privacyParagraphs.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </>
             ) : (
               <>
                 <h2 className="text-lg font-extrabold text-[#181326]">
-                  Passenger Boarding &amp; Booking Terms
+                  {t.legal.termsHeading}
                 </h2>
-                <p>
-                  Passengers boarding intercity coaches must arrive at their
-                  designated boarding hub prior to scheduled departure and carry
-                  a valid photo ID matching their confirmed E-Ticket.
-                </p>
-                <p>
-                  Live schedule availability, online payments, and ticket
-                  cancellations are governed by each coach operator&apos;s terms
-                  once live backend booking is active.
-                </p>
+                {t.legal.termsParagraphs.map((para, i) => (
+                  <p key={i}>{para}</p>
+                ))}
               </>
             )}
           </motion.article>

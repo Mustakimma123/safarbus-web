@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { SAFAR_EASE, SAFAR_SPRING } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
+import { useTranslation } from "@/context/SafarBusContext";
+import { localizeAmenity, localizeStopName } from "@/i18n/translations";
 import { BusService } from "@/types/safarbus";
 import {
   addDaysToDateStr,
@@ -43,6 +45,7 @@ export function BusDetailsSheet({
   totalPayable,
   onProceed,
 }: BusDetailsSheetProps) {
+  const { language, t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const [previewPhoto, setPreviewPhoto] = useState<string | null>(null);
 
@@ -111,8 +114,8 @@ export function BusDetailsSheet({
                 )}
                 <span>
                   {expanded
-                    ? "Swipe down to close details"
-                    : "Swipe up for bus photos, schedule & reviews"}
+                    ? t.busDetails.sheetCollapseHint
+                    : t.busDetails.sheetExpandHint}
                 </span>
               </button>
 
@@ -121,7 +124,7 @@ export function BusDetailsSheet({
                 onClick={() => setExpanded((v) => !v)}
                 className="px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-[#EA580C] text-xs font-bold hover:bg-orange-100 cursor-pointer"
               >
-                {expanded ? "Collapse" : "Expand"}
+                {expanded ? t.busDetails.collapse : t.busDetails.expand}
               </SafarButton>
             </div>
           </div>
@@ -180,7 +183,7 @@ export function BusDetailsSheet({
               >
                 <div>
                   <h4 className="text-sm font-extrabold text-[#181326] mb-2.5">
-                    Coach photos
+                    {t.busDetails.coachPhotos}
                   </h4>
                   <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
                     {bus.photos.map((src, idx) => (
@@ -192,7 +195,7 @@ export function BusDetailsSheet({
                       >
                         <Image
                           src={src}
-                          alt={`${bus.operatorName} photo ${idx + 1}`}
+                          alt={t.busDetails.photoAlt(bus.operatorName, idx + 1)}
                           fill
                           sizes="176px"
                           className="object-cover"
@@ -204,7 +207,7 @@ export function BusDetailsSheet({
 
                 <div>
                   <h4 className="text-sm font-extrabold text-[#181326] mb-2.5">
-                    Journey schedule
+                    {t.busDetails.journeySchedule}
                   </h4>
                   <div className="rounded-2xl border border-[#EAE6E1] bg-white p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -212,10 +215,10 @@ export function BusDetailsSheet({
                         <span className="w-2.5 h-2.5 rounded-full bg-[#EA580C] mt-1.5 shrink-0" />
                         <div>
                           <p className="text-sm font-extrabold text-[#181326]">
-                            {bus.from}
+                            {localizeStopName(bus.from, language)}
                           </p>
                           <p className="text-xs text-gray-500">
-                            {formatDayMonthComma(journeyDate)}
+                            {formatDayMonthComma(journeyDate, language)}
                           </p>
                           <p className="text-[11px] text-gray-400 mt-0.5">
                             {bus.boardingPointNote}
@@ -236,10 +239,10 @@ export function BusDetailsSheet({
                         <span className="w-2.5 h-2.5 rounded-full bg-[#181326] mt-1.5 shrink-0" />
                         <div>
                           <p className="text-sm font-extrabold text-[#181326]">
-                            {bus.to}
+                            {localizeStopName(bus.to, language)}
                           </p>
                           <p className="text-xs text-gray-500">
-                            {formatDayMonthComma(arrivalDate)}
+                            {formatDayMonthComma(arrivalDate, language)}
                           </p>
                           <p className="text-[11px] text-gray-400 mt-0.5">
                             {bus.droppingPointNote}
@@ -255,7 +258,7 @@ export function BusDetailsSheet({
 
                 <div>
                   <h4 className="text-sm font-extrabold text-[#181326] mb-2.5">
-                    Amenities
+                    {t.busDetails.amenities}
                   </h4>
                   <div className="flex flex-wrap gap-2">
                     {bus.amenities.map((amenity) => (
@@ -264,7 +267,7 @@ export function BusDetailsSheet({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-[#EAE6E1] text-xs font-bold text-[#181326]"
                       >
                         {amenityIcon(amenity)}
-                        {amenity}
+                        {localizeAmenity(amenity, language)}
                       </span>
                     ))}
                   </div>
@@ -272,11 +275,13 @@ export function BusDetailsSheet({
 
                 <div>
                   <h4 className="text-sm font-extrabold text-[#181326]">
-                    Passenger ratings &amp; reviews
+                    {t.busDetails.ratingsTitle}
                   </h4>
                   <p className="text-xs text-gray-500 mt-0.5 mb-2.5">
-                    {bus.ratingAverage.toFixed(1)} average • {bus.reviewCount}{" "}
-                    reviews
+                    {t.busDetails.ratingsSummary(
+                      bus.ratingAverage.toFixed(1),
+                      bus.reviewCount
+                    )}
                   </p>
 
                   <div className="rounded-2xl border border-[#EAE6E1] p-4 space-y-1.5">
@@ -313,7 +318,7 @@ export function BusDetailsSheet({
 
                   {bus.reviews.length === 0 ? (
                     <p className="text-xs text-gray-500 mt-2.5">
-                      No published passenger reviews yet.
+                      {t.busDetails.noReviewsYet}
                     </p>
                   ) : (
                     <div className="mt-3 space-y-2.5">
@@ -339,7 +344,7 @@ export function BusDetailsSheet({
 
                 <div>
                   <h4 className="text-sm font-extrabold text-[#181326] mb-2.5">
-                    Cancellation &amp; Refund Policy
+                    {t.busDetails.cancellationPolicy}
                   </h4>
                   <div className="rounded-2xl border border-[#EAE6E1] divide-y divide-gray-100 overflow-hidden">
                     {bus.cancellationPolicy.map((tier) => (
@@ -373,8 +378,8 @@ export function BusDetailsSheet({
             <div>
               <p className="text-xs font-medium text-gray-500">
                 {selectedLabels.length > 0
-                  ? `Seats: ${selectedLabels.join(", ")}`
-                  : "Select your seats"}
+                  ? t.busDetails.selectedSeatsPrefix(selectedLabels.join(", "))
+                  : t.busDetails.selectYourSeats}
               </p>
               <div className="flex flex-wrap items-baseline gap-1.5 mt-0.5">
                 <span className="text-xl font-extrabold text-[#181326]">
@@ -382,9 +387,10 @@ export function BusDetailsSheet({
                 </span>
                 {selectedLabels.length > 0 && (
                   <span className="text-xs font-bold text-emerald-600">
-                    + {formatRupees(convenienceFee)} conv. fee •{" "}
-                    {selectedLabels.length}{" "}
-                    {selectedLabels.length === 1 ? "seat" : "seats"}
+                    {t.busDetails.convFeeText(
+                      formatRupees(convenienceFee),
+                      selectedLabels.length
+                    )}
                   </span>
                 )}
               </div>
@@ -403,14 +409,16 @@ export function BusDetailsSheet({
               {selectedLabels.length > 0 ? (
                 <>
                   <span>
-                    Proceed • {selectedLabels.length} •{" "}
-                    {formatRupees(totalPayable)}
+                    {t.busDetails.proceedWithSummary(
+                      selectedLabels.length,
+                      formatRupees(totalPayable)
+                    )}
                   </span>
                   <ChevronRight className="w-4 h-4 group-hover/btn:translate-x-0.5 transition-transform" />
                 </>
               ) : (
                 <>
-                  <span>Proceed to Book</span>
+                  <span>{t.busDetails.proceedToBook}</span>
                   <ChevronRight className="w-4 h-4" />
                 </>
               )}
@@ -433,7 +441,7 @@ export function BusDetailsSheet({
               surface="dark"
               onClick={() => setPreviewPhoto(null)}
               className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
-              ariaLabel="Close photo"
+              ariaLabel={t.busDetails.closePhotoAria}
             >
               <X className="w-5 h-5 group-hover/btn:rotate-90 transition-transform duration-200" />
             </SafarButton>
@@ -446,7 +454,7 @@ export function BusDetailsSheet({
             >
               <Image
                 src={previewPhoto}
-                alt="Coach Preview"
+                alt={t.busDetails.coachPreviewAlt}
                 fill
                 sizes="(max-width: 768px) 100vw, 768px"
                 className="object-contain rounded-2xl"

@@ -6,10 +6,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { SAFAR_EASE } from "@/components/motion/MotionPrimitives";
+import { getTranslations, Translations } from "@/i18n/translations";
 import {
   clearLocalState,
   getDefaultJourneyDate,
@@ -75,6 +77,36 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<LocalAppState>(getInitialLocalState);
   const [bookings] = useState<BookingRecord[]>(() => safarBackend.fetchBookings().data);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const langRef = useRef<LanguageCode>(state.preferences.language);
+
+  // Keep <html lang>, document title, and latest language ref synchronized
+  useEffect(() => {
+    const lang = state.preferences.language;
+    langRef.current = lang;
+    if (typeof document === "undefined") return;
+
+    const expectedTitle = getTranslations(lang).meta.title;
+    const syncHead = () => {
+      document.documentElement.lang = lang === "as" ? "as" : "en";
+      if (document.title !== expectedTitle) {
+        document.title = expectedTitle;
+      }
+    };
+
+    syncHead();
+
+    // Re-sync if Next.js streaming metadata updates <title> after reload/navigation
+    const headObserver = new MutationObserver(() => {
+      syncHead();
+    });
+    headObserver.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+
+    return () => headObserver.disconnect();
+  }, [state.preferences.language, hydrated]);
 
   // Safe async hydration from browser localStorage to avoid SSR mismatch
   useEffect(() => {
@@ -119,11 +151,12 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
 
   const updatePreferences = useCallback(
     (patch: Partial<UserPreferences>) => {
+      const targetLang = patch.language ?? langRef.current;
       setState((prev) => ({
         ...prev,
         preferences: { ...prev.preferences, ...patch },
       }));
-      showToast("Preferences saved");
+      showToast(getTranslations(targetLang).toast.preferencesSaved);
     },
     [showToast]
   );
@@ -180,7 +213,7 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
 
   const clearRecentSearches = useCallback(() => {
     setState((prev) => ({ ...prev, recentSearches: [] }));
-    showToast("Recent searches cleared", "info");
+    showToast(getTranslations(langRef.current).toast.recentCleared, "info");
   }, [showToast]);
 
   const updateProfile = useCallback(
@@ -194,15 +227,22 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
         merged.avatarInitials = getInitials(merged.fullName);
         return { ...prev, userProfile: merged };
       });
-      showToast("Profile updated locally");
+      showToast(getTranslations(langRef.current).toast.profileUpdated);
     },
     [showToast]
   );
 
   const resetLocalData = useCallback(() => {
     clearLocalState();
-    setState(getInitialLocalState());
-    showToast("Local profile and saved travelers cleared", "info");
+    setState((prev) => ({
+      ...getInitialLocalState(),
+      preferences: {
+        ...getInitialLocalState().preferences,
+        language: prev.preferences.language,
+      },
+      journeyDate: getDefaultJourneyDate(),
+    }));
+    showToast(getTranslations(langRef.current).toast.localDataReset, "info");
   }, [showToast]);
 
   const addSavedPassenger = useCallback(
@@ -214,7 +254,7 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
           { ...pax, id: `pax-${Date.now()}` },
         ],
       }));
-      showToast(`${pax.name} added to saved travelers`);
+      showToast(getTranslations(langRef.current).toast.travelerAdded(pax.name));
     },
     [showToast]
   );
@@ -227,7 +267,7 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
           p.id === id ? { ...p, ...patch } : p
         ),
       }));
-      showToast("Traveler details updated");
+      showToast(getTranslations(langRef.current).toast.travelerUpdated);
     },
     [showToast]
   );
@@ -238,7 +278,7 @@ export function SafarBusProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         savedPassengers: prev.savedPassengers.filter((p) => p.id !== id),
       }));
-      showToast("Traveler removed", "info");
+      showToast(getTranslations(langRef.current).toast.travelerRemoved, "info");
     },
     [showToast]
   );
@@ -342,4 +382,10 @@ export function useSafarBus() {
     throw new Error("useSafarBus must be used within a SafarBusProvider");
   }
   return ctx;
+}
+
+export function useTranslation(): { language: LanguageCode; t: Translations } {
+  const { language } = useSafarBus();
+  const t = useMemo(() => getTranslations(language), [language]);
+  return { language, t };
 }

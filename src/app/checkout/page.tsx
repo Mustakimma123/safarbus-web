@@ -14,7 +14,8 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { RevealCard, RevealSection } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { localizeGender, localizeStopName } from "@/i18n/translations";
 import {
   formatShortDate,
   getInitials,
@@ -23,6 +24,14 @@ import {
   normalizeIndianPhone,
 } from "@/lib/utils";
 import { IS_BACKEND_CONNECTED, safarBackend } from "@/services/safarBackend";
+
+type CheckoutErrKey =
+  | "contactName"
+  | "contactPhone"
+  | "contactEmail"
+  | "paxName"
+  | "paxAge"
+  | null;
 
 export default function CheckoutPage() {
   const {
@@ -34,6 +43,7 @@ export default function CheckoutPage() {
     addSavedPassenger,
     showToast,
   } = useSafarBus();
+  const { language, t } = useTranslation();
 
   const [contactName, setContactName] = useState(userProfile.fullName);
   const [contactPhone, setContactPhone] = useState(
@@ -47,7 +57,21 @@ export default function CheckoutPage() {
     "Male"
   );
   const [saveForFuture, setSaveForFuture] = useState(false);
-  const [validationError, setValidationError] = useState<string | null>(null);
+  const [validationErrorKey, setValidationErrorKey] =
+    useState<CheckoutErrKey>(null);
+
+  const validationError =
+    validationErrorKey === "contactName"
+      ? t.checkout.errContactName
+      : validationErrorKey === "contactPhone"
+      ? t.checkout.errContactPhone
+      : validationErrorKey === "contactEmail"
+      ? t.checkout.errContactEmail
+      : validationErrorKey === "paxName"
+      ? t.checkout.errPaxName
+      : validationErrorKey === "paxAge"
+      ? t.checkout.errPaxAge
+      : null;
 
   const handleQuickFill = (
     name: string,
@@ -57,35 +81,35 @@ export default function CheckoutPage() {
     setPaxName(name);
     setPaxAge(String(age));
     setPaxGender(gender);
-    setValidationError(null);
-    showToast(`Filled traveler form with ${name}`, "info");
+    setValidationErrorKey(null);
+    showToast(t.checkout.filledToast(name), "info");
   };
 
   const handleValidateAndSaveTraveler = (e: React.FormEvent) => {
     e.preventDefault();
     if (!contactName.trim()) {
-      setValidationError("Please enter a Booking Contact full name.");
+      setValidationErrorKey("contactName");
       return;
     }
     if (!isValidIndianPhone(contactPhone)) {
-      setValidationError("Please enter a valid 10-digit mobile number.");
+      setValidationErrorKey("contactPhone");
       return;
     }
     if (!isValidEmail(contactEmail)) {
-      setValidationError("Please enter a valid email address.");
+      setValidationErrorKey("contactEmail");
       return;
     }
     if (!paxName.trim()) {
-      setValidationError("Please enter the passenger full name.");
+      setValidationErrorKey("paxName");
       return;
     }
     const ageNum = Number(paxAge);
     if (!paxAge || Number.isNaN(ageNum) || ageNum < 1 || ageNum > 110) {
-      setValidationError("Please enter a valid age between 1 and 110.");
+      setValidationErrorKey("paxAge");
       return;
     }
 
-    setValidationError(null);
+    setValidationErrorKey(null);
 
     if (saveForFuture) {
       const exists = savedPassengers.some(
@@ -102,8 +126,9 @@ export default function CheckoutPage() {
 
     const res = safarBackend.createBookingAndPay();
     showToast(
-      res.message ||
-        "Online payment and ticket issuance require backend connection.",
+      res.status === "backend_not_connected"
+        ? t.backend.paymentPending
+        : res.message || t.backend.paymentPending,
       "info"
     );
   };
@@ -118,7 +143,7 @@ export default function CheckoutPage() {
               href="/search"
               intent="icon"
               surface="dark"
-              ariaLabel="Back to search"
+              ariaLabel={t.checkout.backToSearchAria}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center"
             >
               <ArrowLeft className="w-5 h-5 group-hover/btn:-translate-x-0.5 transition-transform" />
@@ -126,28 +151,28 @@ export default function CheckoutPage() {
 
             <div className="text-center">
               <h1 className="text-base sm:text-lg font-extrabold">
-                Passenger Details
+                {t.checkout.headerTitle}
               </h1>
               <p className="text-xs text-white/75 mt-0.5">
-                Step 2 of 3 • Traveler Info
+                {t.checkout.stepSubtitle}
               </p>
             </div>
 
             <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-bold">
-              Checkout
+              {t.checkout.checkoutBadge}
             </span>
           </div>
 
           <div className="grid grid-cols-3 gap-2">
             <div className="py-2 rounded-xl bg-white/10 text-white/75 text-xs font-bold flex items-center justify-center gap-1.5">
-              <span>1. Seats</span>
+              <span>{t.checkout.stepSeats}</span>
             </div>
             <div className="py-2 rounded-xl bg-[#FACC15] text-[#181326] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-md">
               <Check className="w-3.5 h-3.5" />
-              <span>2. Details</span>
+              <span>{t.checkout.stepDetails}</span>
             </div>
             <div className="py-2 rounded-xl bg-white/10 text-white/60 text-xs font-extrabold flex items-center justify-center gap-1.5">
-              <span>3. Pay</span>
+              <span>{t.checkout.stepPay}</span>
             </div>
           </div>
         </div>
@@ -162,10 +187,7 @@ export default function CheckoutPage() {
         >
           <p className="text-xs font-bold text-amber-900 inline-flex items-center gap-1.5">
             <Database className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-            <span>
-              Seat locking and payment processing are disabled until Supabase
-              and the payment gateway are connected.
-            </span>
+            <span>{t.checkout.backendNotice}</span>
           </p>
         </RevealSection>
       )}
@@ -187,11 +209,14 @@ export default function CheckoutPage() {
             <div className="min-w-0">
               <p className="text-sm font-extrabold text-[#181326] truncate">
                 {origin && destination
-                  ? `${origin} → ${destination}`
-                  : "No active trip selected"}
+                  ? `${localizeStopName(origin, language)} → ${localizeStopName(
+                      destination,
+                      language
+                    )}`
+                  : t.checkout.noActiveTrip}
               </p>
               <p className="text-xs text-gray-500">
-                {formatShortDate(journeyDate)}
+                {formatShortDate(journeyDate, language)}
               </p>
             </div>
           </div>
@@ -199,7 +224,7 @@ export default function CheckoutPage() {
             href="/"
             className="text-xs font-bold text-[#EA580C] hover:underline shrink-0"
           >
-            Change
+            {t.common.change}
           </Link>
         </RevealCard>
 
@@ -212,10 +237,10 @@ export default function CheckoutPage() {
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold text-[#181326]">
-                Booking Contact
+                {t.checkout.bookingContactTitle}
               </h2>
               <p className="text-xs text-gray-500">
-                Contact details for ticket delivery once backend is active
+                {t.checkout.bookingContactSub}
               </p>
             </div>
             <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 flex items-center justify-center text-[#EA580C]">
@@ -229,7 +254,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-contact-name"
                 className="block text-xs font-bold text-gray-700 mb-1"
               >
-                Full Name
+                {t.checkout.contactNameLabel}
               </label>
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] border border-transparent focus-within:border-[#EA580C] focus-within:bg-white transition">
                 <User className="w-4 h-4 text-gray-400 shrink-0" />
@@ -238,7 +263,7 @@ export default function CheckoutPage() {
                   type="text"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
-                  placeholder="Enter full name"
+                  placeholder={t.checkout.contactNamePlaceholder}
                   className="w-full text-sm font-semibold text-[#181326] bg-transparent focus:outline-none"
                 />
               </div>
@@ -249,7 +274,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-contact-phone"
                 className="block text-xs font-bold text-gray-700 mb-1"
               >
-                Mobile Number
+                {t.checkout.contactPhoneLabel}
               </label>
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] border border-transparent focus-within:border-[#EA580C] focus-within:bg-white transition">
                 <span className="text-sm font-extrabold text-[#181326] pr-2 border-r border-gray-300">
@@ -260,7 +285,7 @@ export default function CheckoutPage() {
                   type="tel"
                   value={contactPhone}
                   onChange={(e) => setContactPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
+                  placeholder={t.checkout.phonePlaceholder}
                   className="w-full text-sm font-semibold text-[#181326] bg-transparent focus:outline-none"
                 />
               </div>
@@ -271,7 +296,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-contact-email"
                 className="block text-xs font-bold text-gray-700 mb-1"
               >
-                Email (optional)
+                {t.checkout.contactEmailLabel}
               </label>
               <div className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] border border-transparent focus-within:border-[#EA580C] focus-within:bg-white transition">
                 <Mail className="w-4 h-4 text-gray-400 shrink-0" />
@@ -280,7 +305,7 @@ export default function CheckoutPage() {
                   type="email"
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={t.checkout.emailPlaceholder}
                   className="w-full text-sm font-semibold text-[#181326] bg-transparent focus:outline-none"
                 />
               </div>
@@ -296,10 +321,10 @@ export default function CheckoutPage() {
           >
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-extrabold text-[#181326]">
-                Saved Passengers
+                {t.checkout.savedPassengersTitle}
               </h2>
               <span className="text-[11px] font-semibold text-gray-500">
-                Tap to quick-fill
+                {t.checkout.tapQuickFill}
               </span>
             </div>
 
@@ -319,7 +344,10 @@ export default function CheckoutPage() {
                       {sp.name}
                     </p>
                     <p className="text-[10px] text-gray-500">
-                      {sp.age}y • {sp.gender.charAt(0)}
+                      {t.checkout.quickFillAgeSuffix(
+                        sp.age,
+                        localizeGender(sp.gender, language)
+                      )}
                     </p>
                   </div>
                 </SafarButton>
@@ -339,9 +367,11 @@ export default function CheckoutPage() {
             </span>
             <div>
               <h3 className="text-sm font-extrabold text-[#181326]">
-                Passenger 1
+                {t.checkout.passengerHeader}
               </h3>
-              <p className="text-[11px] text-gray-500">Primary Traveler</p>
+              <p className="text-[11px] text-gray-500">
+                {t.checkout.primaryTraveler}
+              </p>
             </div>
           </div>
 
@@ -351,7 +381,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-pax-name"
                 className="text-xs font-bold text-gray-700"
               >
-                Passenger Full Name
+                {t.checkout.paxNameLabel}
               </label>
               <SafarButton
                 intent="secondary"
@@ -361,7 +391,7 @@ export default function CheckoutPage() {
                 }}
                 className="px-2.5 py-0.5 rounded-full bg-gray-100 hover:bg-orange-50 text-[11px] font-bold text-gray-600 hover:text-[#EA580C] cursor-pointer"
               >
-                Same as contact
+                {t.checkout.sameAsContact}
               </SafarButton>
             </div>
             <input
@@ -369,7 +399,7 @@ export default function CheckoutPage() {
               type="text"
               value={paxName}
               onChange={(e) => setPaxName(e.target.value)}
-              placeholder="Full name"
+              placeholder={t.checkout.paxNamePlaceholder}
               className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-semibold text-[#181326] focus:outline-none focus:ring-2 focus:ring-orange-200"
             />
           </div>
@@ -380,7 +410,7 @@ export default function CheckoutPage() {
                 htmlFor="checkout-pax-age"
                 className="block text-xs font-bold text-gray-700 mb-1"
               >
-                Age
+                {t.checkout.ageLabel}
               </label>
               <input
                 id="checkout-pax-age"
@@ -389,18 +419,18 @@ export default function CheckoutPage() {
                 max={110}
                 value={paxAge}
                 onChange={(e) => setPaxAge(e.target.value)}
-                placeholder="Age"
+                placeholder={t.checkout.agePlaceholder}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#F3F4F6] text-sm font-bold text-[#181326] focus:outline-none focus:ring-2 focus:ring-orange-200"
               />
             </div>
 
             <div>
               <span className="block text-xs font-bold text-gray-700 mb-1">
-                Gender
+                {t.checkout.genderLabel}
               </span>
               <div
                 role="group"
-                aria-label="Gender"
+                aria-label={t.checkout.genderLabel}
                 className="grid grid-cols-3 gap-1.5"
               >
                 {(["Male", "Female", "Other"] as const).map((g) => (
@@ -415,7 +445,7 @@ export default function CheckoutPage() {
                         : "border-gray-200 bg-white text-gray-700 hover:bg-gray-50"
                     }`}
                   >
-                    {g}
+                    {localizeGender(g, language)}
                   </button>
                 ))}
               </div>
@@ -429,7 +459,7 @@ export default function CheckoutPage() {
               onChange={(e) => setSaveForFuture(e.target.checked)}
               className="w-4 h-4 accent-[#EA580C] rounded"
             />
-            <span>Save passenger locally for future bookings</span>
+            <span>{t.checkout.saveForFuture}</span>
           </label>
         </RevealCard>
 
@@ -447,11 +477,11 @@ export default function CheckoutPage() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
             <div>
               <p className="text-[11px] font-medium text-gray-500">
-                Payment Gateway Status
+                {t.checkout.paymentStatusLabel}
               </p>
               <p className="text-xs sm:text-sm font-extrabold text-[#181326] mt-0.5 flex items-center gap-1.5">
                 <Lock className="w-3.5 h-3.5 text-amber-600" />
-                <span>Pending Backend Connection</span>
+                <span>{t.checkout.pendingBackendConnection}</span>
               </p>
             </div>
 
@@ -461,7 +491,7 @@ export default function CheckoutPage() {
               enableRipple={false}
               className="px-5 py-3 rounded-2xl bg-slate-200 text-slate-600 hover:bg-slate-300/80 text-xs sm:text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
             >
-              <span>Payment Unavailable</span>
+              <span>{t.checkout.paymentUnavailable}</span>
             </SafarButton>
           </div>
         </div>

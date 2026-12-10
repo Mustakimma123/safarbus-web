@@ -17,7 +17,8 @@ import {
 import { SAFAR_SPRING } from "@/components/motion/MotionPrimitives";
 import { SafarButton } from "@/components/motion/SafarButton";
 import { QrCodeSvg } from "@/components/QrCodeSvg";
-import { useSafarBus } from "@/context/SafarBusContext";
+import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
+import { localizeGender, localizeStopName } from "@/i18n/translations";
 import {
   addDaysToDateStr,
   formatFullTicketDate,
@@ -50,6 +51,7 @@ function ETicketDialog({
   onClose: () => void;
 }) {
   const { showToast } = useSafarBus();
+  const { language, t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ function ETicketDialog({
   const handleCopyRef = () => {
     navigator.clipboard?.writeText(booking.id).catch(() => {});
     setCopied(true);
-    showToast(`Copied ${booking.id}`);
+    showToast(t.toast.copiedId(booking.id));
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -79,13 +81,17 @@ function ETicketDialog({
   };
 
   const handleShare = async () => {
-    const shareText = `SafarBus E-Ticket (${booking.id}): ${booking.from} → ${booking.to} on ${formatFullTicketDate(
-      booking.journeyDate
-    )} at ${booking.departureTime} (${booking.operatorName}).`;
+    const shareText = `SafarBus ${t.eTicket.title} (${booking.id}): ${localizeStopName(
+      booking.from,
+      language
+    )} → ${localizeStopName(booking.to, language)} • ${formatFullTicketDate(
+      booking.journeyDate,
+      language
+    )} • ${booking.departureTime} (${booking.operatorName}).`;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `SafarBus Ticket ${booking.id}`,
+          title: t.eTicket.shareTitle(booking.id),
           text: shareText,
         });
         return;
@@ -94,18 +100,28 @@ function ETicketDialog({
       }
     }
     navigator.clipboard?.writeText(shareText).catch(() => {});
-    showToast("Ticket summary copied to clipboard");
+    showToast(t.eTicket.shareCopiedToast);
   };
 
   const handleSendEmail = () => {
     const target = booking.contactEmail || booking.contactPhone;
     const res = safarBackend.sendETicket(booking.id, target);
-    showToast(res.message || "Backend integration required", "info");
+    showToast(
+      res.status === "backend_not_connected"
+        ? t.backend.sendTicketPending
+        : res.message || t.backend.sendTicketPending,
+      "info"
+    );
   };
 
   const handleCancel = () => {
     const res = safarBackend.cancelBooking(booking.id);
-    showToast(res.message || "Backend integration required", "info");
+    showToast(
+      res.status === "backend_not_connected"
+        ? t.backend.cancelPending
+        : res.message || t.backend.cancelPending,
+      "info"
+    );
   };
 
   return (
@@ -118,7 +134,7 @@ function ETicketDialog({
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label="E-Ticket"
+      aria-label={t.eTicket.title}
     >
       <motion.div
         initial={{ y: 28, scale: 0.98 }}
@@ -136,7 +152,7 @@ function ETicketDialog({
           <div>
             <div className="flex items-center gap-2.5">
               <h2 className="text-lg font-extrabold text-[#181326]">
-                E-Ticket
+                {t.eTicket.title}
               </h2>
               <span
                 className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${
@@ -147,7 +163,7 @@ function ETicketDialog({
                     : "bg-slate-100 text-slate-700 border border-slate-200"
                 }`}
               >
-                {booking.status.toUpperCase()}
+                {t.bookings.statusLabel[booking.status]}
               </span>
             </div>
             <SafarButton
@@ -168,7 +184,7 @@ function ETicketDialog({
           <SafarButton
             intent="icon"
             onClick={onClose}
-            ariaLabel="Close E-Ticket"
+            ariaLabel={t.eTicket.closeAria}
             className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 cursor-pointer"
           >
             <X className="w-4 h-4 group-hover/btn:rotate-90 transition-transform duration-200" />
@@ -180,18 +196,24 @@ function ETicketDialog({
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-amber-200 flex items-center gap-1.5">
                 <Ticket className="w-3.5 h-3.5" />
-                BOOKING REFERENCE
+                {t.eTicket.bookingRefEyebrow}
               </p>
               <p className="text-base sm:text-lg font-extrabold font-mono tracking-tight mt-1 truncate">
                 {booking.id}
               </p>
               <p className="text-xs text-white/85 mt-1 truncate">
-                {booking.from} → {booking.to} • {booking.registrationNumber}
+                {localizeStopName(booking.from, language)} →{" "}
+                {localizeStopName(booking.to, language)} •{" "}
+                {booking.registrationNumber}
               </p>
             </div>
 
             <div className="p-2 rounded-xl bg-white shadow-sm shrink-0">
-              <QrCodeSvg value={booking.id} size={74} />
+              <QrCodeSvg
+                value={booking.id}
+                size={74}
+                ariaLabel={t.eTicket.qrCodeAria(booking.id)}
+              />
             </div>
           </div>
 
@@ -202,7 +224,7 @@ function ETicketDialog({
               </span>
               <div className="min-w-0">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                  BUS &amp; COACH
+                  {t.eTicket.busCoachLabel}
                 </p>
                 <p className="text-sm font-extrabold text-[#181326] truncate">
                   {booking.operatorName}
@@ -217,13 +239,13 @@ function ETicketDialog({
           <div className="rounded-2xl border border-[#EAE6E1] bg-white p-3.5 flex items-center justify-between gap-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                BOARDING
+                {t.eTicket.boardingLabel}
               </p>
               <p className="text-sm font-extrabold text-[#181326] mt-0.5">
-                {booking.from}
+                {localizeStopName(booking.from, language)}
               </p>
               <p className="text-[11px] text-gray-500">
-                {formatFullTicketDate(booking.journeyDate)}
+                {formatFullTicketDate(booking.journeyDate, language)}
               </p>
             </div>
 
@@ -231,20 +253,20 @@ function ETicketDialog({
 
             <div className="text-right">
               <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                DROPPING
+                {t.eTicket.droppingLabel}
               </p>
               <p className="text-sm font-extrabold text-[#181326] mt-0.5">
-                {booking.to}
+                {localizeStopName(booking.to, language)}
               </p>
               <p className="text-[11px] text-gray-500">
-                {formatFullTicketDate(arrivalDate)}
+                {formatFullTicketDate(arrivalDate, language)}
               </p>
             </div>
           </div>
 
           <div className="space-y-2 pt-1">
             <h3 className="text-xs font-extrabold text-[#181326]">
-              Passengers &amp; Seats
+              {t.eTicket.passengersSeatsTitle}
             </h3>
             <div className="space-y-2">
               {booking.passengers.map((pax, idx) => (
@@ -261,7 +283,10 @@ function ETicketDialog({
                         {pax.name}
                       </p>
                       <p className="text-xs text-gray-500">
-                        Age {pax.age} • {pax.gender}
+                        {t.eTicket.ageAndGender(
+                          pax.age,
+                          localizeGender(pax.gender, language)
+                        )}
                       </p>
                     </div>
                   </div>
@@ -275,20 +300,20 @@ function ETicketDialog({
 
           <div className="rounded-2xl border border-[#EAE6E1] bg-[#FAF9F8] p-4 space-y-2 text-xs">
             <div className="flex items-center justify-between text-gray-600">
-              <span>Base Fare</span>
+              <span>{t.eTicket.baseFare}</span>
               <span className="font-bold text-[#181326]">
                 {formatRupees(booking.baseFare)}.00
               </span>
             </div>
             <div className="flex items-center justify-between text-gray-600">
-              <span>Convenience Fee</span>
+              <span>{t.eTicket.convenienceFee}</span>
               <span className="font-bold text-[#181326]">
                 {formatRupees(booking.convenienceFee)}.00
               </span>
             </div>
             <div className="border-t border-gray-200 pt-2.5 flex items-center justify-between">
               <span className="text-sm font-extrabold text-[#181326]">
-                Grand Total (Paid)
+                {t.eTicket.grandTotal}
               </span>
               <span className="text-base font-extrabold text-[#181326]">
                 {formatRupees(booking.totalFare)}.00
@@ -304,7 +329,7 @@ function ETicketDialog({
                 className="py-2.5 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-xs font-extrabold text-[#181326] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Print</span>
+                <span>{t.eTicket.printBtn}</span>
               </SafarButton>
               <SafarButton
                 intent="primary"
@@ -312,7 +337,7 @@ function ETicketDialog({
                 className="py-2.5 rounded-xl bg-safar-cta text-white text-xs font-extrabold flex items-center justify-center gap-2 shadow-md cursor-pointer"
               >
                 <Share2 className="w-4 h-4" />
-                <span>Share Ticket</span>
+                <span>{t.eTicket.shareBtn}</span>
               </SafarButton>
             </div>
 
@@ -323,7 +348,7 @@ function ETicketDialog({
               className="w-full py-2.5 rounded-xl bg-amber-50/70 border border-amber-200 text-[#D97706] disabled:opacity-50 text-xs font-extrabold flex items-center justify-center gap-2 cursor-not-allowed"
             >
               <Mail className="w-4 h-4" />
-              <span>Send E-Ticket (Backend Pending)</span>
+              <span>{t.eTicket.sendEmailBtn}</span>
             </SafarButton>
 
             {booking.status === "confirmed" && (
@@ -334,13 +359,13 @@ function ETicketDialog({
                 className="w-full py-2.5 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-600 disabled:opacity-50 text-xs font-extrabold flex items-center justify-center gap-2 cursor-not-allowed"
               >
                 <Ban className="w-4 h-4" />
-                <span>Cancel Ticket (Backend Pending)</span>
+                <span>{t.eTicket.cancelTicketBtn}</span>
               </SafarButton>
             )}
           </div>
 
           <p className="text-[11px] text-center text-gray-400 pt-1 pb-2">
-            Show this booking reference and a valid photo ID when boarding.
+            {t.eTicket.boardingNote}
           </p>
         </div>
       </motion.div>

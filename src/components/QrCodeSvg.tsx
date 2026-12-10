@@ -4,12 +4,18 @@ interface QrCodeSvgProps {
   value: string;
   size?: number;
   className?: string;
+  ariaLabel?: string;
 }
 
 /**
  * Deterministic crisp QR matrix SVG for E-Tickets and Promo Vouchers.
  */
-export function QrCodeSvg({ value, size = 84, className = "" }: QrCodeSvgProps) {
+export function QrCodeSvg({
+  value,
+  size = 84,
+  className = "",
+  ariaLabel,
+}: QrCodeSvgProps) {
   const grid = 21;
   const cells: boolean[][] = Array.from({ length: grid }, () =>
     Array(grid).fill(false)
@@ -62,7 +68,7 @@ export function QrCodeSvg({ value, size = 84, className = "" }: QrCodeSvgProps) 
       viewBox={`0 0 ${grid} ${grid}`}
       className={className}
       role="img"
-      aria-label={`QR Code for ${value}`}
+      aria-label={ariaLabel || `QR Code for ${value}`}
     >
       <rect width={grid} height={grid} fill="#FFFFFF" />
       {cells.map((row, r) =>
