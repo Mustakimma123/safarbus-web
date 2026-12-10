@@ -1,26 +1,217 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #F6F5F4;
+  --foreground: #181326;
+  --safar-dark: #150C24;
+  --safar-plum: #2A1238;
+  --safar-orange: #EA580C;
+  --safar-orange-bright: #F97316;
+  --safar-amber: #F59E0B;
+  --safar-indigo: #24134B;
+  --safar-surface: #FFFFFF;
+  --safar-cream: #FAF7F2;
+  --safar-border: #EAE6E1;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+/* Signature SafarBus Gradients */
+@layer components {
+  .bg-safar-hero {
+    background: radial-gradient(circle at 20% 20%, rgba(234, 88, 12, 0.22), transparent 55%),
+      radial-gradient(circle at 85% 30%, rgba(109, 40, 217, 0.28), transparent 55%),
+      linear-gradient(135deg, #12081F 0%, #241132 52%, #1C0D26 100%);
+  }
+
+  .bg-safar-cta {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, #F26419 0%, #C83E4D 48%, #2B175C 100%);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 200ms ease;
+  }
+
+  .bg-safar-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.22) 50%,
+      transparent 75%
+    );
+    transform: translateX(-120%);
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+
+  .bg-safar-cta:disabled::after {
+    display: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .bg-safar-cta:hover:not(:disabled) {
+      background: linear-gradient(90deg, #FF7124 0%, #D84857 48%, #361E73 100%);
+      transform: translateY(-1px);
+    }
+
+    .bg-safar-cta:hover:not(:disabled)::after {
+      transform: translateX(120%);
+    }
+
+    .btn-tactile:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+  }
+
+  .bg-safar-cta:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .bg-safar-ticket-banner {
+    background: linear-gradient(120deg, #EB5E18 0%, #C62E59 52%, #31175B 100%);
+  }
+
+  .bg-safar-tab-active {
+    background: linear-gradient(90deg, #EA580C 0%, #7E22CE 60%, #24134B 100%);
+  }
+
+  /* Ticket Stub Semicircle Notches */
+  .ticket-divider {
+    position: relative;
+  }
+
+  .ticket-divider::before,
+  .ticket-divider::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background-color: var(--notch-bg, #F6F5F4);
+    transform: translateY(-50%);
+    border: 1px solid #EAE6E1;
+    z-index: 2;
+  }
+
+  .ticket-divider::before {
+    left: -25px;
+  }
+
+  .ticket-divider::after {
+    right: -25px;
+  }
+
+  /* Subtle tactile button interaction */
+  .btn-tactile {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+
+  .btn-tactile:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  /* Accessible keyboard focus indicators */
+  .safar-focus {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] focus-visible:ring-offset-2 focus-visible:ring-offset-white;
+  }
+
+  .safar-focus-dark {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#140A24];
+  }
+}
+
+/* Custom subtle scrollbars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.15);
+  }
+}
+
+.animate-live-dot {
+  animation: pulseGlow 1.8s ease-in-out infinite;
+}
+
+@keyframes highwayDash {
+  0% {
+    stroke-dashoffset: 24;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.animate-highway-dash {
+  animation: highwayDash 1.4s linear infinite;
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+.animate-ripple {
+  animation: rippleExpand 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ping,
+  .animate-live-dot,
+  .animate-highway-dash,
+  .animate-ripple {
+    animation: none !important;
+  }
+  .bg-safar-cta::after {
+    display: none;
+  }
+  .bg-safar-cta:hover:not(:disabled),
+  .btn-tactile:hover:not(:disabled) {
+    transform: none;
+  }
 }

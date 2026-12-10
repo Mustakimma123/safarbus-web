@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# SafarBus Web
+
+Modern intercity bus ticket booking frontend built with Next.js, React, TypeScript, Tailwind CSS, Framer Motion, and Lucide React.
+
+SafarBus Web provides the complete frontend interface across home discovery, route search, seat selection, checkout details, booking history views, traveler account management, rewards, support, and policy pages, designed for South Salmara-Mankachar, Goalpara, and Guwahati routes.
+
+> **Backend Status:** Currently configured in frontend-only mode (`IS_BACKEND_CONNECTED = false`). Profile details, user preferences, recent searches, and saved travelers persist locally via browser `localStorage`, while live operator schedules, seat locking, payments, ticket delivery, coupons, and support submissions are isolated behind [src/services/safarBackend.ts](src/services/safarBackend.ts) for future Supabase integration.
+
+---
+
+## Technology Stack
+
+- **Framework:** Next.js `16.5.1` (App Router, Turbopack, Cache Components & Partial Prefetching)
+- **UI & Language:** React `19.3.1`, TypeScript
+- **Styling:** Tailwind CSS `4.3.3`
+- **Motion:** Framer Motion `^15.0.2`
+- **Icons:** Lucide React `^1.89.0`
+
+---
+
+## Routes & Architecture
+
+| Route | Purpose |
+| :--- | :--- |
+| `/` | Parallax Hero, scenic coach progress indicator, city/date route search form, Recent Searches, Special Offers empty/carousel state, Boarding Hubs |
+| `/search` | Route summary header, date strip switcher, Sort dropdown & filter chips, backend integration pending / live results view |
+| `/bus/[id]` | Seat selection layout interface (`SeatLayoutGrid`), coach details sheet (`BusDetailsSheet`), and offline fallback state |
+| `/checkout` | 3-step traveler info checkout form, contact & saved-passenger quick fill, validation alerts |
+| `/bookings` | Upcoming, Completed, and Cancelled journey tabs and E-Ticket preview modal (`ETicketModal`) |
+| `/account` | Editable profile, saved travelers CRUD (`Add` / `Edit` / `Delete`), language (`en` / `as`) & seat preferences, local data reset |
+| `/rewards` | Coupons & vouchers page ready for Supabase integration |
+| `/support` | Interactive FAQ accordion and validated support inquiry form |
+| `/legal` | Tabbed Privacy Policy and Terms of Service |
+
+### Key Shared Modules
+
+- `src/context/SafarBusContext.tsx` — Memoized application state, toast notifications, and `localStorage` sync via `src/services/localStorageService.ts`.
+- `src/services/safarBackend.ts` — Typed integration adapter (`IS_BACKEND_CONNECTED = false`) separating backend-dependent operations from UI components.
+- `src/components/motion/MotionPrimitives.tsx` — Shared viewport/reduced-motion environment hook (`useSharedMotionEnv`) and reusable scroll-reveal components (`RevealSection`, `RevealCard`, `RevealHeading`, `StaggerContainer`, `StaggerItem`).
+- `src/components/motion/HeroParallax.tsx` — Scroll-linked Hero parallax layers and top progress hairline.
+- `src/components/motion/ScenicBusAnimation.tsx` — Scroll-synchronized moving coach illustration with wheel rotation.
+- `src/components/motion/SafarButton.tsx` — Unified tactile button & link micro-interactions with contained ripple and accessible focus rings.
+
+---
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
+
+- Node.js `20+`
+- npm `10+`
+
+### Installation
+
+```bash
+npm install
+```
+
+### Development Server
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Verification & Production Build
 
-## Learn More
+Run TypeScript type checking:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npx tsc --noEmit
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Run ESLint:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run lint
+```
 
-## Deploy on Vercel
+Create an optimized production build and start the production server:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run build
+npm start
+```

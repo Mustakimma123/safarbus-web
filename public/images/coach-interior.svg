@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="cabinBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E1535"/>
+      <stop offset="55%" stop-color="#2D2248"/>
+      <stop offset="100%" stop-color="#171224"/>
+    </linearGradient>
+    <linearGradient id="aisleFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#241D35"/>
+      <stop offset="100%" stop-color="#110E1B"/>
+    </linearGradient>
+    <linearGradient id="seatGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4B5563"/>
+      <stop offset="100%" stop-color="#1F2937"/>
+    </linearGradient>
+    <linearGradient id="neonStrip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#F97316" stop-opacity="0.6"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#cabinBg)"/>
+  <!-- Ceiling perspective & ambient lighting -->
+  <polygon points="150,0 650,0 470,190 330,190" fill="#2A2044"/>
+  <line x1="250" y1="0" x2="365" y2="190" stroke="url(#neonStrip)" stroke-width="6" stroke-linecap="round"/>
+  <line x1="550" y1="0" x2="435" y2="190" stroke="url(#neonStrip)" stroke-width="6" stroke-linecap="round"/>
+  <!-- Front Windshield -->
+  <rect x="335" y="120" width="130" height="75" rx="8" fill="#0F172A" stroke="#475569" stroke-width="3"/>
+  <path d="M350 185 L450 140" stroke="#38BDF8" stroke-opacity="0.25" stroke-width="8"/>
+  <!-- Side Windows Left -->
+  <polygon points="0,40 310,130 310,235 0,260" fill="#1E293B" stroke="#334155" stroke-width="4"/>
+  <polygon points="20,65 140,98 140,210 20,225" fill="#334155" fill-opacity="0.5"/>
+  <polygon points="160,104 290,138 290,218 160,210" fill="#334155" fill-opacity="0.5"/>
+  <!-- Side Windows Right -->
+  <polygon points="800,40 490,130 490,235 800,260" fill="#1E293B" stroke="#334155" stroke-width="4"/>
+  <polygon points="780,65 660,98 660,210 780,225" fill="#334155" fill-opacity="0.5"/>
+  <polygon points="640,104 510,138 510,218 640,210" fill="#334155" fill-opacity="0.5"/>
+  <!-- Central Aisle -->
+  <polygon points="340,215 460,215 560,450 240,450" fill="url(#aisleFloor)"/>
+  <line x1="355" y1="220" x2="270" y2="450" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="3"/>
+  <line x1="445" y1="220" x2="530" y2="450" stroke="#F59E0B" stroke-opacity="0.55" stroke-width="3"/>
+  <!-- Back Row Seats -->
+  <rect x="275" y="195" width="55" height="65" rx="10" fill="url(#seatGrad)" stroke="#6B7280" stroke-width="2"/>
+  <rect x="470" y="195" width="55" height="65" rx="10" fill="url(#seatGrad)" stroke="#6B7280" stroke-width="2"/>
+  <!-- Mid Row Seats -->
+  <rect x="190" y="220" width="75" height="95" rx="14" fill="url(#seatGrad)" stroke="#9CA3AF" stroke-width="2"/>
+  <rect x="270" y="225" width="68" height="90" rx="14" fill="url(#seatGrad)" stroke="#9CA3AF" stroke-width="2"/>
+  <rect x="462" y="225" width="68" height="90" rx="14" fill="url(#seatGrad)" stroke="#9CA3AF" stroke-width="2"/>
+  <rect x="535" y="220" width="75" height="95" rx="14" fill="url(#seatGrad)" stroke="#9CA3AF" stroke-width="2"/>
+  <!-- Foreground Plush 2x2 Seats -->
+  <rect x="35" y="245" width="115" height="170" rx="20" fill="url(#seatGrad)" stroke="#D1D5DB" stroke-width="2.5"/>
+  <rect x="52" y="255" width="80" height="32" rx="10" fill="#111827"/>
+  <rect x="160" y="255" width="108" height="160" rx="20" fill="url(#seatGrad)" stroke="#D1D5DB" stroke-width="2.5"/>
+  <rect x="176" y="265" width="76" height="30" rx="10" fill="#111827"/>
+
+  <rect x="532" y="255" width="108" height="160" rx="20" fill="url(#seatGrad)" stroke="#D1D5DB" stroke-width="2.5"/>
+  <rect x="548" y="265" width="76" height="30" rx="10" fill="#111827"/>
+  <rect x="650" y="245" width="115" height="170" rx="20" fill="url(#seatGrad)" stroke="#D1D5DB" stroke-width="2.5"/>
+  <rect x="668" y="255" width="80" height="32" rx="10" fill="#111827"/>
+</svg>
