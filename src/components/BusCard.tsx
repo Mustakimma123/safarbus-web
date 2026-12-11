@@ -2,7 +2,7 @@
 
 import React from "react";
 import { motion } from "framer-motion";
-import { Armchair, BusFront, ChevronRight } from "lucide-react";
+import { Armchair, Box, BusFront, ChevronRight } from "lucide-react";
 import { SAFAR_EASE } from "@/components/motion/MotionPrimitives";
 import { SafarLinkButton } from "@/components/motion/SafarButton";
 import { useTranslation } from "@/context/SafarBusContext";
@@ -33,6 +33,8 @@ export const BusCard = React.memo(function BusCard({
   const seatHref = `/bus/${encodeURIComponent(bus.id)}?from=${encodeURIComponent(
     bus.from
   )}&to=${encodeURIComponent(bus.to)}&date=${encodeURIComponent(journeyDate)}`;
+  const viewer3dHref = `${seatHref}&view=3d`;
+  const has3DExperience = Boolean(bus.isDemo || bus.asset3dId);
 
   return (
     <motion.article
@@ -43,9 +45,22 @@ export const BusCard = React.memo(function BusCard({
       {/* Top Operator & AC/NON-AC Row */}
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-base sm:text-lg font-extrabold text-[#181326] leading-tight">
-            {bus.operatorName}
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-base sm:text-lg font-extrabold text-[#181326] leading-tight">
+              {bus.operatorName}
+            </h3>
+            {bus.isDemo && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-gradient-to-r from-[#EA580C]/12 to-[#7E22CE]/12 border border-orange-300/70 text-[#C2410C] text-[10px] font-extrabold tracking-wide uppercase">
+                <Box className="w-3 h-3" />
+                {t.search.demoCoachBadge}
+              </span>
+            )}
+          </div>
+          {bus.busName && (
+            <p className="text-xs font-bold text-[#24134B]/80 mt-0.5">
+              {bus.busName}
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2 mt-1.5">
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FDE047] border border-[#CA8A04]/40 text-[#181326] font-mono text-[11px] font-bold tracking-tight">
               <span className="text-[9px]">•</span>
@@ -115,7 +130,7 @@ export const BusCard = React.memo(function BusCard({
       <div className="ticket-divider my-4 border-t border-dashed border-gray-200" />
 
       {/* Bottom Price & Book Now Row */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-medium text-gray-500">
             {t.search.startingFrom}
@@ -132,15 +147,28 @@ export const BusCard = React.memo(function BusCard({
           </p>
         </div>
 
-        <SafarLinkButton
-          href={seatHref}
-          intent="primary"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-safar-cta text-white text-sm font-bold shadow-md hover:shadow-lg"
-        >
-          <Armchair className="w-4 h-4" />
-          <span>{t.search.bookNow}</span>
-          <ChevronRight className="w-4 h-4 -ml-1 group-hover/btn:translate-x-0.5 transition-transform" />
-        </SafarLinkButton>
+        <div className="flex flex-wrap items-center gap-2">
+          {has3DExperience && (
+            <SafarLinkButton
+              href={viewer3dHref}
+              intent="secondary"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] hover:bg-orange-50 border border-[#EA580C]/40 text-[#181326] text-xs sm:text-sm font-extrabold shadow-2xs"
+            >
+              <Box className="w-4 h-4 text-[#EA580C]" />
+              <span>{t.search.explore3dBtn}</span>
+            </SafarLinkButton>
+          )}
+
+          <SafarLinkButton
+            href={seatHref}
+            intent="primary"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-safar-cta text-white text-sm font-bold shadow-md hover:shadow-lg"
+          >
+            <Armchair className="w-4 h-4" />
+            <span>{t.search.bookNow}</span>
+            <ChevronRight className="w-4 h-4 -ml-1 group-hover/btn:translate-x-0.5 transition-transform" />
+          </SafarLinkButton>
+        </div>
       </div>
     </motion.article>
   );

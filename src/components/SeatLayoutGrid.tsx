@@ -191,10 +191,12 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
   const isSleeper = seat.kind === "sleeper";
 
   const caption =
-    seat.status === "booked" || seat.status === "female"
+    seat.status === "booked"
       ? t.busDetails.soldCaption
-      : seat.status === "locked"
-      ? t.busDetails.lockedCaption
+      : seat.status === "female" || seat.status === "reserved"
+      ? t.busDetails.reservedCaption
+      : seat.status === "locked" || seat.status === "unavailable"
+      ? t.busDetails.unavailableCaption
       : formatRupees(seat.price);
 
   const statusText =
@@ -202,20 +204,27 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
       ? t.busDetails.legend.booked
       : seat.status === "female"
       ? t.busDetails.legend.female
+      : seat.status === "reserved"
+      ? t.busDetails.legend.reserved
       : seat.status === "locked"
       ? t.busDetails.legend.locked
+      : seat.status === "unavailable"
+      ? t.busDetails.legend.unavailable
       : formatRupees(seat.price);
 
   const captionColor =
-    seat.status === "female"
+    seat.status === "female" || seat.status === "reserved"
       ? "text-pink-600 font-bold"
       : seat.status === "booked"
       ? "text-gray-400 font-semibold"
-      : seat.status === "locked"
+      : seat.status === "locked" || seat.status === "unavailable"
       ? "text-amber-600 font-bold"
       : selected
       ? "text-[#181326] font-extrabold"
       : "text-gray-600 font-semibold";
+
+  const isReservedState = seat.status === "female" || seat.status === "reserved";
+  const isUnavailState = seat.status === "locked" || seat.status === "unavailable";
 
   return (
     <motion.button
@@ -240,9 +249,9 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
             ? "bg-[#3C1B33] border-2 border-[#F97316] text-white shadow-md"
             : seat.status === "booked"
             ? "bg-[#CFCBC6] border border-[#BEB9B3] text-[#7D7872]"
-            : seat.status === "female"
+            : isReservedState
             ? "bg-[#FCE7F3] border-2 border-[#F472B6] text-[#DB2777]"
-            : seat.status === "locked"
+            : isUnavailState
             ? "bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#B45309]"
             : "bg-white border-[1.5px] border-[#6E675F] text-[#181326] group-hover:border-[#EA580C] group-hover:bg-orange-50/40 shadow-xs"
         }`}
@@ -253,8 +262,10 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
               ? "bg-[#3C1B33] border-[#F97316]"
               : seat.status === "booked"
               ? "bg-[#CFCBC6] border-[#BEB9B3]"
-              : seat.status === "female"
+              : isReservedState
               ? "bg-[#FCE7F3] border-[#F472B6]"
+              : isUnavailState
+              ? "bg-[#FEF3C7] border-[#F59E0B]"
               : "bg-white border-[#6E675F]"
           }`}
         />
@@ -266,8 +277,10 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
                   ? "bg-[#3C1B33] border-[#F97316]"
                   : seat.status === "booked"
                   ? "bg-[#CFCBC6] border-[#BEB9B3]"
-                  : seat.status === "female"
+                  : isReservedState
                   ? "bg-[#FCE7F3] border-[#F472B6]"
+                  : isUnavailState
+                  ? "bg-[#FEF3C7] border-[#F59E0B]"
                   : "bg-white border-[#6E675F]"
               }`}
             />
@@ -277,8 +290,10 @@ function SeatButton({ seat, selected, onToggle }: SeatButtonProps) {
                   ? "bg-[#3C1B33] border-[#F97316]"
                   : seat.status === "booked"
                   ? "bg-[#CFCBC6] border-[#BEB9B3]"
-                  : seat.status === "female"
+                  : isReservedState
                   ? "bg-[#FCE7F3] border-[#F472B6]"
+                  : isUnavailState
+                  ? "bg-[#FEF3C7] border-[#F59E0B]"
                   : "bg-white border-[#6E675F]"
               }`}
             />

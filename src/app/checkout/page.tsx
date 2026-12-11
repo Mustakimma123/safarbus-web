@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
   BusFront,
@@ -12,11 +13,13 @@ import {
   User,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { LocalizedLoadingFallback } from "@/components/LocalizedLoadingFallback";
 import { RevealCard, RevealSection } from "@/components/motion/MotionPrimitives";
 import { SafarButton, SafarLinkButton } from "@/components/motion/SafarButton";
 import { useSafarBus, useTranslation } from "@/context/SafarBusContext";
 import { localizeGender, localizeStopName } from "@/i18n/translations";
 import {
+  formatRupees,
   formatShortDate,
   getInitials,
   isValidEmail,
@@ -33,7 +36,8 @@ type CheckoutErrKey =
   | "paxAge"
   | null;
 
-export default function CheckoutPage() {
+function CheckoutContent() {
+  const searchParams = useSearchParams();
   const {
     origin,
     destination,
@@ -44,6 +48,50 @@ export default function CheckoutPage() {
     showToast,
   } = useSafarBus();
   const { language, t } = useTranslation();
+
+  const paramBusId = searchParams.get("busId") || "";
+  const paramFrom = searchParams.get("from") || origin;
+  const paramTo = searchParams.get("to") || destination;
+  const paramDate = searchParams.get("date") || journeyDate;
+  const paramSeats = useMemo(
+    () =>
+      (searchParams.get("seats") || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    [searchParams]
+  );
+
+  const selectedDemoBus = useMemo(() => {
+    if (!paramBusId) return null;
+    const res = safarBackend.getBusDetails(
+      paramBusId,
+      paramFrom || "Origin",
+      paramTo || "Destination",
+      paramDate
+    );
+    return res.data;
+  }, [paramBusId, paramFrom, paramTo, paramDate]);
+
+  const demoSeatSummary = useMemo(() => {
+    if (!selectedDemoBus || paramSeats.length === 0) return null;
+    const matched = selectedDemoBus.seats.filter((s) =>
+      paramSeats.includes(s.label)
+    );
+    if (matched.length === 0) return null;
+    const base = matched.reduce((acc, s) => acc + s.price, 0);
+    const fee = matched.length * selectedDemoBus.convenienceFeePerSeat;
+    return {
+      labels: matched.map((s) => s.label),
+      total: base + fee,
+    };
+  }, [selectedDemoBus, paramSeats]);
+
+  const backHref = selectedDemoBus
+    ? `/bus/${encodeURIComponent(selectedDemoBus.id)}?from=${encodeURIComponent(
+        paramFrom
+      )}&to=${encodeURIComponent(paramTo)}&date=${encodeURIComponent(paramDate)}`
+    : "/search";
 
   const [contactName, setContactName] = useState(userProfile.fullName);
   const [contactPhone, setContactPhone] = useState(
@@ -140,7 +188,7 @@ export default function CheckoutPage() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 pt-4 pb-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <SafarLinkButton
-              href="/search"
+              href={backHref}
               intent="icon"
               surface="dark"
               ariaLabel={t.checkout.backToSearchAria}
@@ -200,32 +248,66 @@ export default function CheckoutPage() {
         <RevealCard
           immediate
           delay={0.05}
-          className="bg-white rounded-2xl border border-[#EAE6E1] p-4 flex items-center justify-between gap-3 shadow-xs"
+          className="bg-white rounded-2xl border border-[#EAE6E1] p-4 space-y-3 shadow-xs"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 text-[#EA580C] flex items-center justify-center shrink-0">
-              <BusFront className="w-4 h-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-extrabold text-[#181326] truncate">
-                {origin && destination
-                  ? `${localizeStopName(origin, language)} → ${localizeStopName(
-                      destination,
-                      language
-                    )}`
-                  : t.checkout.noActiveTrip}
-              </p>
-              <p className="text-xs text-gray-500">
-                {formatShortDate(journeyDate, language)}
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="w-9 h-9 rounded-xl bg-orange-50 border border-orange-100 text-[#EA580C] flex items-center justify-center shrink-0">
+                <BusFront className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-[#181326] truncate">
+                  {paramFrom && paramTo
+                    ? `${localizeStopName(paramFrom, language)} → ${localizeStopName(
+                        paramTo,
+                        language
+                      )}`
+                    : t.checkout.noActiveTrip}
+                </p>
+                <p className="text-xs text-gray-500">
+                  {formatShortDate(paramDate, language)}
+                  {selectedDemoBus
+                    ? ` • ${selectedDemoBus.busName || selectedDemoBus.operatorName}`
+                    : ""}
+                </p>
+              </div>
+            </div>
+            <Link
+              href={selectedDemoBus ? backHref : "/"}
+              className="text-xs font-bold text-[#EA580C] hover:underline shrink-0"
+            >
+              {t.common.change}
+            </Link>
+          </div>
+
+          {demoSeatSummary && (
+            <div className="pt-2.5 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-gray-500">
+                  {t.checkout.selectedSeatsSummaryLabel}:
+                </span>
+                {demoSeatSummary.labels.map((lbl) => (
+                  <span
+                    key={lbl}
+                    className="px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-[#EA580C] font-extrabold"
+                  >
+                    {lbl}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] text-gray-500">
+                  {t.checkout.mockTotalLabel}:
+                </span>
+                <span className="font-extrabold text-[#181326]">
+                  {formatRupees(demoSeatSummary.total)}
+                </span>
+              </div>
+              <p className="w-full text-[11px] font-medium text-amber-700">
+                {t.checkout.demoSummaryNotice}
               </p>
             </div>
-          </div>
-          <Link
-            href="/"
-            className="text-xs font-bold text-[#EA580C] hover:underline shrink-0"
-          >
-            {t.common.change}
-          </Link>
+          )}
         </RevealCard>
 
         {/* Booking Contact Card */}
@@ -497,5 +579,13 @@ export default function CheckoutPage() {
         </div>
       </form>
     </AppShell>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={<LocalizedLoadingFallback kind="search" />}>
+      <CheckoutContent />
+    </Suspense>
   );
 }

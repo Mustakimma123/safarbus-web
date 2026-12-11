@@ -8,7 +8,13 @@ export interface HubStop {
   popular: boolean;
 }
 
-export type SeatStatus = "available" | "booked" | "female" | "locked";
+export type SeatStatus =
+  | "available"
+  | "booked"
+  | "female"
+  | "locked"
+  | "reserved"
+  | "unavailable";
 export type SeatKind = "seater" | "sleeper";
 export type DeckType = "lower" | "upper";
 
@@ -40,6 +46,9 @@ export interface CancellationTier {
 export interface BusService {
   id: string;
   operatorName: string;
+  busName?: string;
+  isDemo?: boolean;
+  asset3dId?: string;
   registrationNumber: string;
   coachType: string;
   isAC: boolean;

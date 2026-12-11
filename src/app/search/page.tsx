@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   ArrowRight,
   ArrowUpDown,
+  Box,
   BusFront,
   Calendar,
   ChevronLeft,
@@ -358,6 +359,8 @@ function SearchResultsContent() {
           <span className="text-gray-500 font-medium">
             {IS_BACKEND_CONNECTED
               ? t.search.allTaxesIncluded
+              : rawBuses.some((b) => b.isDemo)
+              ? t.search.demoMockNotice
               : t.search.liveSyncPending}
           </span>
         </RevealSection>
@@ -386,7 +389,7 @@ function SearchResultsContent() {
               <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-0.5 transition-transform" />
             </SafarLinkButton>
           </RevealCard>
-        ) : !IS_BACKEND_CONNECTED ? (
+        ) : !IS_BACKEND_CONNECTED && rawBuses.length === 0 ? (
           <RevealCard
             immediate
             delay={0.1}
@@ -453,13 +456,31 @@ function SearchResultsContent() {
             </SafarButton>
           </RevealCard>
         ) : (
-          <StaggerContainer className="space-y-4">
-            {filteredBuses.map((bus) => (
-              <StaggerItem key={bus.id} variant="scale">
-                <BusCard bus={bus} journeyDate={date} />
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
+          <div className="space-y-4">
+            {!IS_BACKEND_CONNECTED && rawBuses.some((b) => b.isDemo) && (
+              <div className="rounded-2xl bg-gradient-to-r from-[#1A102B] via-[#281544] to-[#1D0F2F] text-white p-4 border border-white/10 shadow-sm flex items-start gap-3">
+                <span className="w-9 h-9 rounded-xl bg-orange-500/20 border border-orange-400/35 text-amber-300 flex items-center justify-center shrink-0">
+                  <Box className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold tracking-wide text-amber-300 uppercase">
+                    {t.search.demoBannerTitle}
+                  </p>
+                  <p className="text-xs text-white/80 mt-0.5 leading-relaxed">
+                    {t.search.demoBannerDesc}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <StaggerContainer className="space-y-4">
+              {filteredBuses.map((bus) => (
+                <StaggerItem key={bus.id} variant="scale">
+                  <BusCard bus={bus} journeyDate={date} />
+                </StaggerItem>
+              ))}
+            </StaggerContainer>
+          </div>
         )}
       </div>
 

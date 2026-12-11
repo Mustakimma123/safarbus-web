@@ -1,4 +1,9 @@
 import {
+  DEMO_COACH_BUS_ID,
+  findDemoBusesForSearch,
+  getDemoCoachBus,
+} from "@/data/demoCoachBus";
+import {
   BackendOperationResult,
   BookingRecord,
   BusService,
@@ -37,9 +42,24 @@ export interface SupportTicketPayload {
 export const safarBackend = {
   /**
    * TODO (Supabase): Query active trips, operator coaches, fares, and remaining seat counts.
+   * Currently returns the isolated temporary 3D demo coach only for Guwahati -> Baghapara.
    */
   searchBuses(params: BusSearchParams): BackendOperationResult<BusService[]> {
-    void params;
+    const demoMatches = findDemoBusesForSearch(
+      params.from,
+      params.to,
+      params.date
+    );
+    if (demoMatches.length > 0) {
+      return {
+        ok: true,
+        status: "success",
+        data: demoMatches,
+        message:
+          "Temporary demonstration coach loaded with mock schedule and seat availability.",
+      };
+    }
+
     return {
       ok: false,
       status: "backend_not_connected",
@@ -58,10 +78,17 @@ export const safarBackend = {
     to: string,
     date: string
   ): BackendOperationResult<BusService | null> {
-    void busId;
     void from;
     void to;
-    void date;
+    if (busId === DEMO_COACH_BUS_ID) {
+      return {
+        ok: true,
+        status: "success",
+        data: getDemoCoachBus(date),
+        message: "Temporary 3D demo coach details loaded with mock availability.",
+      };
+    }
+
     return {
       ok: false,
       status: "backend_not_connected",
